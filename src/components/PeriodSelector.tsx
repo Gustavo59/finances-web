@@ -2,6 +2,13 @@ import { Button, DatePicker, Popover, Segmented, Space } from "antd";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 
+/** antd has no public "calendar only, no input" picker, but the DatePicker
+ * itself exposes this internal panel (used by antd's own docs for embedding
+ * a calendar in custom popovers) — it renders pre-opened, with no text
+ * input, which is exactly the Wanderlog-style calendar this replaces the
+ * input+click DatePicker with. */
+const DatePickerPanel = DatePicker._InternalPanelDoNotUseOrYouWillBeFired;
+
 export type Granularity = "weeks" | "months" | "years";
 
 export interface Period {
@@ -72,13 +79,13 @@ export function PeriodSelector({
                 { label: "Anos", value: "years" },
               ]}
             />
-            <DatePicker
-              picker={PICKER[period.granularity]}
-              value={period.anchor}
-              onChange={(date) => date && onChange({ ...period, anchor: date })}
-              style={{ width: "100%" }}
-              allowClear={false}
-            />
+            <div className="period-selector-calendar">
+              <DatePickerPanel
+                picker={PICKER[period.granularity]}
+                value={period.anchor}
+                onChange={(date: Dayjs | null) => date && onChange({ ...period, anchor: date })}
+              />
+            </div>
           </Space>
         }
       >

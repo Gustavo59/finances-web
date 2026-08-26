@@ -64,3 +64,11 @@ body {
   font-weight: 500;
   font-size: 14px;
 }
+
+/* PeriodSelector's calendar uses antd's internal always-open DatePicker
+   panel to avoid the extra "click to open the calendar" step — but that
+   component still renders its own (now pointless) text input above the
+   panel, so hide it and let the calendar grid sit flush at the top. */
+.period-selector-calendar .ant-picker {
+  display: none;
+}

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Account overview grid used `auto-fill` instead of `auto-fit`, which left dead space at the end of the row instead of letting existing tiles stretch to fill it — especially visible with only a handful of accounts.
 - Period navigator's "Semanas" label was clipped with an ellipsis in the granularity popover — widened the popover.
 - Month label now shows the full month name ("Agosto 2026") instead of "agosto de 2026" — capitalized, no "de".
+- Period navigator's popover calendar now opens immediately, matching Wanderlog — previously it showed a closed date input that needed a second click to reveal the actual calendar grid.
 - Shrunk the accounts overview tiles and the Saldo atual / Comprometido / Parcelas pendentes stat cards (smaller padding, smaller font) — they were taking up disproportionate vertical space at the top of the Dashboard.
 - Fixed a deprecation warning from antd's `Statistic` (`valueStyle` → `styles.content`) introduced while making the above stat cards more compact.
 

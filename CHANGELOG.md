@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Period navigator's calendar now opens immediately, matching Wanderlog — previously it showed a closed date input that needed a second click to reveal the actual calendar grid.
 - Shrunk the accounts overview tiles and the Saldo atual / Comprometido / Parcelas pendentes stat cards (smaller padding, smaller font) — they were taking up disproportionate vertical space at the top of the Dashboard.
 - Fixed a deprecation warning from antd's `Statistic` (`valueStyle` → `styles.content`) introduced while making the above stat cards more compact.
+- Accounts page and the account dropdown (Installments) rendered each account's color as a 24px antd `Tag` with no text — antd's `Tag` defaults custom hex colors to a "filled" variant that washes the background out to 95% lightness (meant to sit behind colored text, not to be the color itself) and carries its own padding/line-height that doesn't hold a forced size cleanly, so the swatches came out both pale and lopsided. Replaced with a plain `ColorDot` span sized directly — solid color, true circle. Accounts page rows also switched from a bare bottom-border list to the same card-style row (`.list-row`) used on Records.
 
 ## [0.1.0] - 2026-08-26
 

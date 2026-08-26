@@ -1,5 +1,6 @@
-import { Select, Tag } from "antd";
+import { Select } from "antd";
 import { useAccounts } from "../context/AccountContext";
+import { ColorDot } from "./ColorDot";
 
 export function AccountSelector() {
   const { accounts, selectedAccountId, setSelectedAccountId } = useAccounts();
@@ -13,10 +14,8 @@ export function AccountSelector() {
       options={accounts.map((account) => ({
         value: account.id,
         label: (
-          <span>
-            <Tag color={account.color} style={{ marginRight: 4 }}>
-              &nbsp;
-            </Tag>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <ColorDot color={account.color} />
             {account.name}
           </span>
         ),

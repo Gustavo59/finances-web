@@ -65,7 +65,7 @@ body {
   font-size: 14px;
 }
 
-.record-row {
+.list-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -76,7 +76,7 @@ body {
   transition: box-shadow 0.15s ease;
 }
 
-.record-row:hover {
+.list-row:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 

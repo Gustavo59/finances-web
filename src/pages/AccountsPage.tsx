@@ -6,17 +6,17 @@ import {
   Empty,
   Form,
   Input,
-  Listy,
   Modal,
   Popconfirm,
   Row,
+  Space,
   Spin,
-  Tag,
   Typography,
 } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { accountsApi } from "../api/accounts";
 import { useAccounts } from "../context/AccountContext";
+import { ColorDot } from "../components/ColorDot";
 import { pickRandomAccountColor } from "../utils/colors";
 import type { AccountInput } from "../api/types";
 
@@ -61,33 +61,23 @@ export function AccountsPage() {
       ) : accounts.length === 0 ? (
         <Empty description="Nenhuma conta ainda" />
       ) : (
-        <Listy
-          items={accounts}
-          rowKey="id"
-          itemRender={(account) => (
-            <Row
-              justify="space-between"
-              align="middle"
-              style={{ padding: "12px 0", borderBottom: "1px solid #f0f0f0" }}
-            >
-              <Row align="middle" gutter={12}>
-                <Tag color={account.color} style={{ width: 24, height: 24 }}>
-                  &nbsp;
-                </Tag>
-                <span>{account.name}</span>
-              </Row>
+        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          {accounts.map((account) => (
+            <div key={account.id} className="list-row">
+              <ColorDot color={account.color} size={28} />
+              <span style={{ flex: 1, fontWeight: 500 }}>{account.name}</span>
               <Popconfirm
                 title="Excluir conta?"
                 description="Todos os records e parcelas dessa conta serão excluídos junto."
                 onConfirm={() => removeMutation.mutate(account.id)}
               >
-                <Button danger type="link">
+                <Button danger type="text">
                   Excluir
                 </Button>
               </Popconfirm>
-            </Row>
-          )}
-        />
+            </div>
+          ))}
+        </Space>
       )}
 
       <Modal

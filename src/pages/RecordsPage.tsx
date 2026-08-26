@@ -208,7 +208,7 @@ export function RecordsPage({ period }: { period: Period }) {
     return (
       <div
         key={record.id}
-        className="record-row"
+        className="list-row"
         style={{ cursor: editable ? "pointer" : "default" }}
         onClick={() => editable && setEditingRecord(record)}
       >

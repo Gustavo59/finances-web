@@ -6,7 +6,7 @@ import { recordsApi } from "../api/records";
 import { categoriesApi } from "../api/categories";
 import { useAccounts } from "../context/AccountContext";
 import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
-import type { RecordDirection } from "../api/types";
+import type { LedgerRecord, RecordDirection, RecordInput } from "../api/types";
 
 /** Global "Add Record" flow, opened from the button in the app header (see
  * App.tsx) so it's reachable from any page — mirrors Wallet by BudgetBakers,
@@ -14,16 +14,28 @@ import type { RecordDirection } from "../api/types";
  * Includes its own Account select (defaulting to whatever's selected in
  * AccountContext) since, unlike the old Records-page-local version, this
  * can be opened from pages that aren't scoped to a single account view.
+ *
+ * Doubles as the edit form when `record` is passed (used by RecordsPage) —
+ * same fields, same validation, just create vs. update underneath.
  */
-export function AddRecordModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AddRecordModal({
+  open,
+  onClose,
+  record = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  record?: LedgerRecord | null;
+}) {
   const { accounts, selectedAccountId } = useAccounts();
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
 
-  const createMutation = useMutation({
-    mutationFn: recordsApi.create,
+  const saveMutation = useMutation({
+    mutationFn: (values: RecordInput) =>
+      record ? recordsApi.update(record.id, values) : recordsApi.create(values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["records"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -32,8 +44,19 @@ export function AddRecordModal({ open, onClose }: { open: boolean; onClose: () =
   });
 
   useEffect(() => {
-    if (open) {
-      form.resetFields();
+    if (!open) return;
+    form.resetFields();
+    if (record) {
+      form.setFieldsValue({
+        direction: record.direction,
+        amount: Number(record.amount),
+        account_id: record.account_id,
+        date: dayjs(record.date),
+        category_id: record.category_id ?? undefined,
+        payment_type: record.payment_type,
+        note: record.note ?? undefined,
+      });
+    } else {
       form.setFieldsValue({
         direction: "expense",
         payment_type: "other",
@@ -41,21 +64,21 @@ export function AddRecordModal({ open, onClose }: { open: boolean; onClose: () =
         account_id: selectedAccountId ?? undefined,
       });
     }
-  }, [open, selectedAccountId, form]);
+  }, [open, record, selectedAccountId, form]);
 
   return (
     <Modal
-      title="Add record"
+      title={record ? "Editar record" : "Add record"}
       open={open}
       onCancel={onClose}
       onOk={() => form.submit()}
-      confirmLoading={createMutation.isPending}
+      confirmLoading={saveMutation.isPending}
     >
       <Form
         form={form}
         layout="vertical"
         onFinish={(values) =>
-          createMutation.mutate({
+          saveMutation.mutate({
             ...values,
             date: values.date.format("YYYY-MM-DD"),
             amount: String(values.amount),

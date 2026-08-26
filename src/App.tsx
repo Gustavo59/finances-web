@@ -31,7 +31,7 @@ function App() {
   const location = useLocation();
   const [addRecordOpen, setAddRecordOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
-  const isDashboard = location.pathname === "/";
+  const showPeriodSelector = location.pathname === "/" || location.pathname === "/records";
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -56,7 +56,7 @@ function App() {
         >
           <div />
           <div style={{ justifySelf: "center" }}>
-            {isDashboard && <PeriodSelector period={period} onChange={setPeriod} />}
+            {showPeriodSelector && <PeriodSelector period={period} onChange={setPeriod} />}
           </div>
           <div style={{ justifySelf: "end" }}>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddRecordOpen(true)}>
@@ -68,7 +68,7 @@ function App() {
           <Routes>
             <Route path="/" element={<DashboardPage period={period} />} />
             <Route path="/accounts" element={<AccountsPage />} />
-            <Route path="/records" element={<RecordsPage />} />
+            <Route path="/records" element={<RecordsPage period={period} />} />
             <Route path="/installments" element={<InstallmentsPage />} />
           </Routes>
         </Layout.Content>

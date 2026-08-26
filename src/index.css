@@ -65,6 +65,21 @@ body {
   font-size: 14px;
 }
 
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  transition: box-shadow 0.15s ease;
+}
+
+.record-row:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 /* PeriodSelector's period label is a DatePicker input in disguise (so its
    own dropdown opens on the first click, no separate "click to open the
    calendar" step) — style it to look like the plain Button it sits between

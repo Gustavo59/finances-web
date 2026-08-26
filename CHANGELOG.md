@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New accounts now default to a random color from a curated palette, chosen to avoid repeating a color already used by an existing account.
+
 ## [0.1.0] - 2026-08-26
 
 ### Added

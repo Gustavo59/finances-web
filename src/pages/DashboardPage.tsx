@@ -63,31 +63,34 @@ export function DashboardPage({ period }: { period: Period }) {
 
       <AccountsOverview />
 
-      <Row gutter={16} style={{ marginBottom: 24 }}>
+      <Row gutter={12} style={{ marginBottom: 16 }}>
         <Col span={8}>
-          <Card>
+          <Card size="small">
             <Statistic
               title="Saldo atual"
               value={balanceQuery.data ? formatMoney(balanceQuery.data.balance) : "—"}
               loading={balanceQuery.isLoading}
+              styles={{ content: { fontSize: 18 }, title: { fontSize: 12 } }}
             />
           </Card>
         </Col>
         <Col span={8}>
-          <Card>
+          <Card size="small">
             <Statistic
               title="Comprometido em parcelas futuras"
               value={committedQuery.data ? formatMoney(committedQuery.data.total) : "—"}
               loading={committedQuery.isLoading}
+              styles={{ content: { fontSize: 18 }, title: { fontSize: 12 } }}
             />
           </Card>
         </Col>
         <Col span={8}>
-          <Card>
+          <Card size="small">
             <Statistic
               title="Parcelas pendentes"
               value={commitmentsQuery.data?.items.length ?? 0}
               loading={commitmentsQuery.isLoading}
+              styles={{ content: { fontSize: 18 }, title: { fontSize: 12 } }}
             />
           </Card>
         </Col>

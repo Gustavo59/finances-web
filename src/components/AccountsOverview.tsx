@@ -39,7 +39,7 @@ export function AccountsOverview() {
           >
             <div className="account-tile__name">{account.name}</div>
             {balanceQuery.isLoading ? (
-              <Skeleton.Input active size="small" style={{ marginTop: 6 }} />
+              <Skeleton.Input active size="small" style={{ marginTop: 2, height: 16 }} />
             ) : (
               <div className="account-tile__balance">
                 {balanceQuery.data ? formatMoney(balanceQuery.data.balance) : "—"}

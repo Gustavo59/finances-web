@@ -22,13 +22,15 @@ export function getPeriodRange(period: Period): { from: Dayjs; to: Dayjs } {
   return { from: period.anchor.startOf(unit), to: period.anchor.endOf(unit) };
 }
 
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function formatPeriodLabel(period: Period): string {
   const unit = UNIT[period.granularity];
-  if (period.anchor.isSame(dayjs(), unit)) {
-    return { months: "Este mês", weeks: "Esta semana", years: "Este ano" }[period.granularity];
-  }
-  if (period.granularity === "months") return period.anchor.format("MMMM [de] YYYY");
+  if (period.granularity === "months") return capitalize(period.anchor.format("MMMM YYYY"));
   if (period.granularity === "years") return period.anchor.format("YYYY");
+  if (period.anchor.isSame(dayjs(), unit)) return "Esta semana";
   const { from, to } = getPeriodRange(period);
   return `${from.format("DD/MM")} – ${to.format("DD/MM")}`;
 }
@@ -59,7 +61,7 @@ export function PeriodSelector({
       <Popover
         trigger="click"
         content={
-          <Space direction="vertical" style={{ width: 220 }}>
+          <Space direction="vertical" style={{ width: 260 }}>
             <Segmented<Granularity>
               block
               value={period.granularity}
@@ -80,7 +82,7 @@ export function PeriodSelector({
           </Space>
         }
       >
-        <Button style={{ minWidth: 160 }}>{formatPeriodLabel(period)}</Button>
+        <Button style={{ minWidth: 170 }}>{formatPeriodLabel(period)}</Button>
       </Popover>
       <Button
         icon={<RightOutlined />}

@@ -21,7 +21,6 @@ import dayjs from "dayjs";
 import { recordsApi } from "../api/records";
 import { categoriesApi } from "../api/categories";
 import { useAccounts } from "../context/AccountContext";
-import { AccountSelector } from "../components/AccountSelector";
 import { AddRecordModal } from "../components/AddRecordModal";
 import { Money } from "../components/Money";
 import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
@@ -53,10 +52,11 @@ function capitalize(text: string): string {
  * since day grouping wouldn't reflect the sort order.
  */
 export function RecordsPage({ period }: { period: Period }) {
-  const { selectedAccountId } = useAccounts();
+  const { accounts } = useAccounts();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
+  const [accountIds, setAccountIds] = useState<string[]>([]);
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [paymentTypes, setPaymentTypes] = useState<string[]>([]);
   const [direction, setDirection] = useState<"all" | RecordDirection>("all");
@@ -71,10 +71,9 @@ export function RecordsPage({ period }: { period: Period }) {
   const dateTo = to.format("YYYY-MM-DD");
 
   const recordsQuery = useQuery({
-    queryKey: ["records", selectedAccountId, dateFrom, dateTo],
-    queryFn: () =>
-      recordsApi.list({ account_id: selectedAccountId!, date_from: dateFrom, date_to: dateTo }),
-    enabled: !!selectedAccountId,
+    queryKey: ["records", dateFrom, dateTo],
+    queryFn: () => recordsApi.list({ date_from: dateFrom, date_to: dateTo }),
+    enabled: accounts.length > 0,
   });
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
@@ -101,10 +100,27 @@ export function RecordsPage({ period }: { period: Period }) {
       ),
   });
 
+  const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const categoryById = useMemo(
+    () => new Map(categoriesQuery.data?.map((c) => [c.id, c])),
+    [categoriesQuery.data],
+  );
+
   const filteredRecords = useMemo(() => {
     let items = recordsQuery.data ?? [];
     const query = search.trim().toLowerCase();
-    if (query) items = items.filter((r) => r.note?.toLowerCase().includes(query));
+    if (query) {
+      items = items.filter((r) => {
+        const category = r.category_id ? categoryById.get(r.category_id) : null;
+        const account = accountById.get(r.account_id);
+        return (
+          r.note?.toLowerCase().includes(query) ||
+          category?.name.toLowerCase().includes(query) ||
+          account?.name.toLowerCase().includes(query)
+        );
+      });
+    }
+    if (accountIds.length > 0) items = items.filter((r) => accountIds.includes(r.account_id));
     if (categoryIds.length > 0) {
       items = items.filter((r) => r.category_id && categoryIds.includes(r.category_id));
     }
@@ -128,6 +144,9 @@ export function RecordsPage({ period }: { period: Period }) {
   }, [
     recordsQuery.data,
     search,
+    accountById,
+    categoryById,
+    accountIds,
     categoryIds,
     paymentTypes,
     direction,
@@ -165,6 +184,7 @@ export function RecordsPage({ period }: { period: Period }) {
 
   const hasActiveFilters =
     search !== "" ||
+    accountIds.length > 0 ||
     categoryIds.length > 0 ||
     paymentTypes.length > 0 ||
     direction !== "all" ||
@@ -173,6 +193,7 @@ export function RecordsPage({ period }: { period: Period }) {
 
   function resetFilters() {
     setSearch("");
+    setAccountIds([]);
     setCategoryIds([]);
     setPaymentTypes([]);
     setDirection("all");
@@ -181,7 +202,8 @@ export function RecordsPage({ period }: { period: Period }) {
   }
 
   function renderRow(record: LedgerRecord) {
-    const category = categoriesQuery.data?.find((c) => c.id === record.category_id);
+    const category = record.category_id ? categoryById.get(record.category_id) : undefined;
+    const account = accountById.get(record.account_id);
     const editable = !record.installment_purchase_id;
     return (
       <div
@@ -198,6 +220,7 @@ export function RecordsPage({ period }: { period: Period }) {
         />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {account && <Tag color={account.color}>{account.name}</Tag>}
             {category ? <Tag color={category.color}>{category.name}</Tag> : "—"}
             {record.installment_number && <Tag color="blue">{record.installment_number}ª</Tag>}
             <Tag>{PAYMENT_TYPE_LABELS[record.payment_type]}</Tag>
@@ -241,7 +264,7 @@ export function RecordsPage({ period }: { period: Period }) {
     );
   }
 
-  if (!selectedAccountId) {
+  if (accounts.length === 0) {
     return (
       <div>
         <Typography.Title level={3}>Records</Typography.Title>
@@ -252,20 +275,28 @@ export function RecordsPage({ period }: { period: Period }) {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Records
-        </Typography.Title>
-        <AccountSelector />
-      </Row>
+      <Typography.Title level={3} style={{ marginBottom: 16 }}>
+        Records
+      </Typography.Title>
 
       <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search
-          placeholder="Buscar por nota"
+          placeholder="Buscar"
           allowClear
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ width: 200 }}
+        />
+        <Select
+          mode="multiple"
+          allowClear
+          placeholder="Contas"
+          style={{ minWidth: 180 }}
+          maxTagCount="responsive"
+          optionFilterProp="label"
+          value={accountIds}
+          onChange={setAccountIds}
+          options={accounts.map((a) => ({ value: a.id, label: a.name }))}
         />
         <Select
           mode="multiple"

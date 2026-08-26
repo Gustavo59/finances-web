@@ -1,13 +1,6 @@
-import { Button, DatePicker, Popover, Segmented, Space } from "antd";
+import { Button, DatePicker, Segmented, Space } from "antd";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
-
-/** antd has no public "calendar only, no input" picker, but the DatePicker
- * itself exposes this internal panel (used by antd's own docs for embedding
- * a calendar in custom popovers) — it renders pre-opened, with no text
- * input, which is exactly the Wanderlog-style calendar this replaces the
- * input+click DatePicker with. */
-const DatePickerPanel = DatePicker._InternalPanelDoNotUseOrYouWillBeFired;
 
 export type Granularity = "weeks" | "months" | "years";
 
@@ -65,10 +58,17 @@ export function PeriodSelector({
         icon={<LeftOutlined />}
         onClick={() => onChange({ ...period, anchor: period.anchor.subtract(1, unit) })}
       />
-      <Popover
-        trigger="click"
-        content={
-          <Space direction="vertical" style={{ width: 260 }}>
+      <DatePicker
+        className="period-selector-trigger"
+        picker={PICKER[period.granularity]}
+        value={period.anchor}
+        onChange={(date: Dayjs | null) => date && onChange({ ...period, anchor: date })}
+        allowClear={false}
+        inputReadOnly
+        suffixIcon={null}
+        format={() => formatPeriodLabel(period)}
+        panelRender={(panelNode) => (
+          <div>
             <Segmented<Granularity>
               block
               value={period.granularity}
@@ -78,19 +78,12 @@ export function PeriodSelector({
                 { label: "Meses", value: "months" },
                 { label: "Anos", value: "years" },
               ]}
+              style={{ margin: 8 }}
             />
-            <div className="period-selector-calendar">
-              <DatePickerPanel
-                picker={PICKER[period.granularity]}
-                value={period.anchor}
-                onChange={(date: Dayjs | null) => date && onChange({ ...period, anchor: date })}
-              />
-            </div>
-          </Space>
-        }
-      >
-        <Button style={{ minWidth: 170 }}>{formatPeriodLabel(period)}</Button>
-      </Popover>
+            {panelNode}
+          </div>
+        )}
+      />
       <Button
         icon={<RightOutlined />}
         onClick={() => onChange({ ...period, anchor: period.anchor.add(1, unit) })}

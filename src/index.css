@@ -65,23 +65,17 @@ body {
   font-size: 14px;
 }
 
-/* PeriodSelector's calendar uses antd's internal always-open DatePicker
-   panel to avoid the extra "click to open the calendar" step — but that
-   component still renders its own (now pointless) text input above the
-   panel, so hide it and let the calendar grid sit flush at the top. */
-.period-selector-calendar .ant-picker {
-  position: absolute;
-  width: 0;
-  height: 0;
-  padding: 0;
-  border: none;
-  overflow: hidden;
+/* PeriodSelector's period label is a DatePicker input in disguise (so its
+   own dropdown opens on the first click, no separate "click to open the
+   calendar" step) — style it to look like the plain Button it sits between
+   instead of a text field. */
+.period-selector-trigger.ant-picker {
+  min-width: 170px;
+  justify-content: center;
 }
 
-/* The forced-open panel's enter animation gets stuck in its "prepare"
-   (opacity: 0) phase — motion is disabled (0ms) on this internal panel, so
-   the transitionend it's waiting for to reveal itself never fires. Force
-   it visible instead of chasing the animation. */
-.period-selector-calendar .ant-picker-dropdown {
-  opacity: 1 !important;
+.period-selector-trigger .ant-picker-input > input {
+  text-align: center;
+  cursor: pointer;
+  caret-color: transparent;
 }

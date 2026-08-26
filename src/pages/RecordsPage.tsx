@@ -346,7 +346,9 @@ export function RecordsPage({ period }: { period: Period }) {
           style={{ width: 140 }}
         />
         <Select value={sortBy} onChange={setSortBy} style={{ width: 200 }} options={SORT_OPTIONS} />
-        {hasActiveFilters && <Button onClick={resetFilters}>Limpar filtros</Button>}
+        <Button onClick={resetFilters} disabled={!hasActiveFilters}>
+          Limpar filtros
+        </Button>
       </Space>
 
       <Row justify="space-between" align="middle" style={{ marginBottom: 12 }}>

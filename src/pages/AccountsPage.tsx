@@ -61,7 +61,7 @@ export function AccountsPage() {
       ) : accounts.length === 0 ? (
         <Empty description="Nenhuma conta ainda" />
       ) : (
-        <Space direction="vertical" size={8} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
           {accounts.map((account) => (
             <div key={account.id} className="list-row">
               <ColorDot color={account.color} size={28} />

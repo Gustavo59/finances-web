@@ -140,7 +140,7 @@ export function CategoriesPage() {
       ) : (categoriesQuery.data?.length ?? 0) === 0 ? (
         <Empty description="Nenhuma categoria ainda" />
       ) : (
-        <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
           {categoriesQuery.data!.map((category) => (
             <div key={category.id}>
               <div className="list-row">
@@ -170,7 +170,7 @@ export function CategoriesPage() {
               </div>
 
               <Space
-                direction="vertical"
+                orientation="vertical"
                 size={4}
                 style={{ width: "100%", marginTop: 4, paddingLeft: 40 }}
               >

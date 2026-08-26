@@ -7,6 +7,7 @@ import {
   PlusOutlined,
   TagsOutlined,
   UnorderedListOutlined,
+  UploadOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
@@ -14,6 +15,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
+import { ImportInvoicePage } from "./pages/ImportInvoicePage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { AddTransactionModal } from "./components/AddTransactionModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
@@ -30,6 +32,11 @@ const NAV_ITEMS = [
     key: "/installments",
     icon: <CreditCardOutlined />,
     label: <Link to="/installments">Parcelamentos</Link>,
+  },
+  {
+    key: "/import-invoice",
+    icon: <UploadOutlined />,
+    label: <Link to="/import-invoice">Importar fatura</Link>,
   },
   { key: "/categories", icon: <TagsOutlined />, label: <Link to="/categories">Categorias</Link> },
 ];
@@ -81,6 +88,7 @@ function App() {
             <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/transactions" element={<TransactionsPage period={period} />} />
             <Route path="/installments" element={<InstallmentsPage />} />
+            <Route path="/import-invoice" element={<ImportInvoicePage />} />
             <Route path="/categories" element={<CategoriesPage />} />
           </Routes>
         </Layout.Content>

@@ -20,12 +20,27 @@ import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { recordsApi } from "../api/records";
 import { categoriesApi } from "../api/categories";
+import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import { AddRecordModal } from "../components/AddRecordModal";
 import { Money } from "../components/Money";
 import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
 import { type Period, getPeriodRange } from "../components/PeriodSelector";
 import type { LedgerRecord, RecordDirection } from "../api/types";
+
+/** A category filter option is either "the whole category" (`cat:<id>`) or
+ * one specific subcategory (`sub:<id>`). Since a record's category_id is
+ * always kept in sync with its subcategory's parent (see the API's
+ * resolve_category_id), matching on `cat:` already covers every record
+ * under that category — bare or drilled into any of its subcategories —
+ * with no need to also select each child individually.
+ */
+function matchesCategoryFilter(record: LedgerRecord, token: string): boolean {
+  const [kind, id] = token.split(":");
+  if (kind === "cat") return record.category_id === id;
+  if (kind === "sub") return record.subcategory_id === id;
+  return false;
+}
 
 type SortOption = "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
 
@@ -57,7 +72,7 @@ export function RecordsPage({ period }: { period: Period }) {
 
   const [search, setSearch] = useState("");
   const [accountIds, setAccountIds] = useState<string[]>([]);
-  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [categoryFilters, setCategoryFilters] = useState<string[]>([]);
   const [paymentTypes, setPaymentTypes] = useState<string[]>([]);
   const [direction, setDirection] = useState<"all" | RecordDirection>("all");
   const [minAmount, setMinAmount] = useState<number | null>(null);
@@ -77,6 +92,10 @@ export function RecordsPage({ period }: { period: Period }) {
   });
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
+  const subcategoriesQuery = useQuery({
+    queryKey: ["subcategories"],
+    queryFn: () => subcategoriesApi.list(),
+  });
 
   const bulkRemoveMutation = useMutation({
     mutationFn: (ids: string[]) => Promise.all(ids.map((id) => recordsApi.remove(id))),
@@ -105,6 +124,23 @@ export function RecordsPage({ period }: { period: Period }) {
     () => new Map(categoriesQuery.data?.map((c) => [c.id, c])),
     [categoriesQuery.data],
   );
+  const subcategoryById = useMemo(
+    () => new Map(subcategoriesQuery.data?.map((s) => [s.id, s])),
+    [subcategoriesQuery.data],
+  );
+  const categoryFilterOptions = useMemo(
+    () =>
+      (categoriesQuery.data ?? []).map((category) => ({
+        label: category.name,
+        options: [
+          { value: `cat:${category.id}`, label: category.name },
+          ...(subcategoriesQuery.data ?? [])
+            .filter((s) => s.category_id === category.id)
+            .map((s) => ({ value: `sub:${s.id}`, label: s.name })),
+        ],
+      })),
+    [categoriesQuery.data, subcategoriesQuery.data],
+  );
 
   const filteredRecords = useMemo(() => {
     let items = recordsQuery.data ?? [];
@@ -112,17 +148,19 @@ export function RecordsPage({ period }: { period: Period }) {
     if (query) {
       items = items.filter((r) => {
         const category = r.category_id ? categoryById.get(r.category_id) : null;
+        const subcategory = r.subcategory_id ? subcategoryById.get(r.subcategory_id) : null;
         const account = accountById.get(r.account_id);
         return (
           r.note?.toLowerCase().includes(query) ||
           category?.name.toLowerCase().includes(query) ||
+          subcategory?.name.toLowerCase().includes(query) ||
           account?.name.toLowerCase().includes(query)
         );
       });
     }
     if (accountIds.length > 0) items = items.filter((r) => accountIds.includes(r.account_id));
-    if (categoryIds.length > 0) {
-      items = items.filter((r) => r.category_id && categoryIds.includes(r.category_id));
+    if (categoryFilters.length > 0) {
+      items = items.filter((r) => categoryFilters.some((token) => matchesCategoryFilter(r, token)));
     }
     if (paymentTypes.length > 0) items = items.filter((r) => paymentTypes.includes(r.payment_type));
     if (direction !== "all") items = items.filter((r) => r.direction === direction);
@@ -146,8 +184,9 @@ export function RecordsPage({ period }: { period: Period }) {
     search,
     accountById,
     categoryById,
+    subcategoryById,
     accountIds,
-    categoryIds,
+    categoryFilters,
     paymentTypes,
     direction,
     minAmount,
@@ -185,7 +224,7 @@ export function RecordsPage({ period }: { period: Period }) {
   const hasActiveFilters =
     search !== "" ||
     accountIds.length > 0 ||
-    categoryIds.length > 0 ||
+    categoryFilters.length > 0 ||
     paymentTypes.length > 0 ||
     direction !== "all" ||
     minAmount != null ||
@@ -194,7 +233,7 @@ export function RecordsPage({ period }: { period: Period }) {
   function resetFilters() {
     setSearch("");
     setAccountIds([]);
-    setCategoryIds([]);
+    setCategoryFilters([]);
     setPaymentTypes([]);
     setDirection("all");
     setMinAmount(null);
@@ -203,6 +242,14 @@ export function RecordsPage({ period }: { period: Period }) {
 
   function renderRow(record: LedgerRecord) {
     const category = record.category_id ? categoryById.get(record.category_id) : undefined;
+    const subcategory = record.subcategory_id
+      ? subcategoryById.get(record.subcategory_id)
+      : undefined;
+    const categoryLabel = subcategory
+      ? category
+        ? `${category.name} › ${subcategory.name}`
+        : subcategory.name
+      : category?.name;
     const account = accountById.get(record.account_id);
     const editable = !record.installment_purchase_id;
     return (
@@ -221,7 +268,7 @@ export function RecordsPage({ period }: { period: Period }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {account && <Tag color={account.color}>{account.name}</Tag>}
-            {category ? <Tag color={category.color}>{category.name}</Tag> : "—"}
+            {category ? <Tag color={category.color}>{categoryLabel}</Tag> : "—"}
             {record.installment_number && <Tag color="blue">{record.installment_number}ª</Tag>}
             <Tag>{PAYMENT_TYPE_LABELS[record.payment_type]}</Tag>
           </div>
@@ -305,9 +352,9 @@ export function RecordsPage({ period }: { period: Period }) {
           style={{ minWidth: 180 }}
           maxTagCount="responsive"
           optionFilterProp="label"
-          value={categoryIds}
-          onChange={setCategoryIds}
-          options={categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name }))}
+          value={categoryFilters}
+          onChange={setCategoryFilters}
+          options={categoryFilterOptions}
         />
         <Select
           mode="multiple"

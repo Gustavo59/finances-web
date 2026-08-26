@@ -5,6 +5,7 @@ import {
   CreditCardOutlined,
   DashboardOutlined,
   PlusOutlined,
+  TagsOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -13,6 +14,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { RecordsPage } from "./pages/RecordsPage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
+import { CategoriesPage } from "./pages/CategoriesPage";
 import { AddRecordModal } from "./components/AddRecordModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
 
@@ -25,6 +27,7 @@ const NAV_ITEMS = [
     icon: <CreditCardOutlined />,
     label: <Link to="/installments">Parcelamentos</Link>,
   },
+  { key: "/categories", icon: <TagsOutlined />, label: <Link to="/categories">Categorias</Link> },
 ];
 
 function App() {
@@ -70,6 +73,7 @@ function App() {
             <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/records" element={<RecordsPage period={period} />} />
             <Route path="/installments" element={<InstallmentsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
           </Routes>
         </Layout.Content>
       </Layout>

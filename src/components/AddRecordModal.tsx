@@ -4,6 +4,7 @@ import { DatePicker, Form, Input, InputNumber, Modal, Segmented, Select } from "
 import dayjs from "dayjs";
 import { recordsApi } from "../api/records";
 import { categoriesApi } from "../api/categories";
+import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
 import type { LedgerRecord, RecordDirection, RecordInput } from "../api/types";
@@ -32,6 +33,14 @@ export function AddRecordModal({
   const [form] = Form.useForm();
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
+  const subcategoriesQuery = useQuery({
+    queryKey: ["subcategories"],
+    queryFn: () => subcategoriesApi.list(),
+  });
+  const categoryId = Form.useWatch("category_id", form);
+  const subcategoryOptions = (subcategoriesQuery.data ?? [])
+    .filter((s) => s.category_id === categoryId)
+    .map((s) => ({ value: s.id, label: s.name }));
 
   const saveMutation = useMutation({
     mutationFn: (values: RecordInput) =>
@@ -53,6 +62,7 @@ export function AddRecordModal({
         account_id: record.account_id,
         date: dayjs(record.date),
         category_id: record.category_id ?? undefined,
+        subcategory_id: record.subcategory_id ?? undefined,
         payment_type: record.payment_type,
         note: record.note ?? undefined,
       });
@@ -77,6 +87,15 @@ export function AddRecordModal({
       <Form
         form={form}
         layout="vertical"
+        onValuesChange={(changed) => {
+          // Only clear the subcategory when the category changed on its own
+          // (the user picked a different one) — a programmatic
+          // setFieldsValue during prefill sets both together, so
+          // subcategory_id being part of the same batch means "leave it".
+          if ("category_id" in changed && !("subcategory_id" in changed)) {
+            form.setFieldValue("subcategory_id", undefined);
+          }
+        }}
         onFinish={(values) =>
           saveMutation.mutate({
             ...values,
@@ -111,6 +130,14 @@ export function AddRecordModal({
             allowClear
             placeholder="Selecione"
             options={categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name }))}
+          />
+        </Form.Item>
+        <Form.Item name="subcategory_id" label="Subcategoria (opcional)">
+          <Select
+            allowClear
+            disabled={!categoryId}
+            placeholder={categoryId ? "Selecione" : "Escolha uma categoria primeiro"}
+            options={subcategoryOptions}
           />
         </Form.Item>
         <Form.Item name="payment_type" label="Forma de pagamento">

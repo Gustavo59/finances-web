@@ -20,12 +20,26 @@ export interface Category {
 
 export type CategoryInput = Omit<Category, "id">;
 
+/** A leaf under a Category (e.g. "Mangás" under "Hobby") — what a record
+ * actually categorizes against when the bare Category isn't specific
+ * enough. Color always comes from the parent Category; only the icon is
+ * its own. */
+export interface Subcategory {
+  id: string;
+  category_id: string;
+  name: string;
+  icon: string | null;
+}
+
+export type SubcategoryInput = Omit<Subcategory, "id">;
+
 // Named LedgerRecord (not Record) to avoid shadowing TypeScript's built-in
 // `Record<K, V>` utility type anywhere this is imported.
 export interface LedgerRecord {
   id: string;
   account_id: string;
   category_id: string | null;
+  subcategory_id: string | null;
   direction: RecordDirection;
   amount: string;
   payment_type: PaymentType;
@@ -38,6 +52,7 @@ export interface LedgerRecord {
 export interface RecordInput {
   account_id: string;
   category_id?: string | null;
+  subcategory_id?: string | null;
   direction: RecordDirection;
   amount: string;
   payment_type?: PaymentType;
@@ -49,6 +64,7 @@ export interface InstallmentPurchase {
   id: string;
   account_id: string;
   category_id: string | null;
+  subcategory_id: string | null;
   description: string;
   total_amount: string;
   installment_count: number;
@@ -60,6 +76,7 @@ export interface InstallmentPurchase {
 export interface InstallmentPurchaseInput {
   account_id: string;
   category_id?: string | null;
+  subcategory_id?: string | null;
   description: string;
   total_amount: string;
   installment_count: number;

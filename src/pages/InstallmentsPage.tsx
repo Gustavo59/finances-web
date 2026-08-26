@@ -20,6 +20,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { installmentsApi } from "../api/installments";
 import { categoriesApi } from "../api/categories";
+import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import { AccountSelector } from "../components/AccountSelector";
 import { formatMoney } from "../components/Money";
@@ -37,6 +38,14 @@ export function InstallmentsPage() {
   });
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
+  const subcategoriesQuery = useQuery({
+    queryKey: ["subcategories"],
+    queryFn: () => subcategoriesApi.list(),
+  });
+  const categoryId = Form.useWatch("category_id", form);
+  const subcategoryOptions = (subcategoriesQuery.data ?? [])
+    .filter((s) => s.category_id === categoryId)
+    .map((s) => ({ value: s.id, label: s.name }));
 
   const createMutation = useMutation({
     mutationFn: installmentsApi.create,
@@ -144,6 +153,9 @@ export function InstallmentsPage() {
           form={form}
           layout="vertical"
           initialValues={{ installment_count: 2, first_due_date: dayjs() }}
+          onValuesChange={(changed) => {
+            if ("category_id" in changed) form.setFieldValue("subcategory_id", undefined);
+          }}
           onFinish={(values) =>
             createMutation.mutate({
               ...values,
@@ -174,6 +186,14 @@ export function InstallmentsPage() {
               allowClear
               placeholder="Selecione"
               options={categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          </Form.Item>
+          <Form.Item name="subcategory_id" label="Subcategoria (opcional)">
+            <Select
+              allowClear
+              disabled={!categoryId}
+              placeholder={categoryId ? "Selecione" : "Escolha uma categoria primeiro"}
+              options={subcategoryOptions}
             />
           </Form.Item>
           <Form.Item name="note" label="Nota">

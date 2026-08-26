@@ -70,5 +70,18 @@ body {
    component still renders its own (now pointless) text input above the
    panel, so hide it and let the calendar grid sit flush at the top. */
 .period-selector-calendar .ant-picker {
-  display: none;
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+}
+
+/* The forced-open panel's enter animation gets stuck in its "prepare"
+   (opacity: 0) phase — motion is disabled (0ms) on this internal panel, so
+   the transitionend it's waiting for to reveal itself never fires. Force
+   it visible instead of chasing the animation. */
+.period-selector-calendar .ant-picker-dropdown {
+  opacity: 1 !important;
 }

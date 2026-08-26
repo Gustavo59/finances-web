@@ -92,3 +92,21 @@ export interface Commitments {
   account_id: string;
   items: LedgerRecord[];
 }
+
+export interface CashFlow {
+  account_id: string;
+  income: string;
+  expense: string;
+}
+
+export interface CategoryExpense {
+  category_id: string;
+  name: string;
+  color: string;
+  total: string;
+}
+
+export interface ExpensesByCategory {
+  account_id: string;
+  items: CategoryExpense[];
+}

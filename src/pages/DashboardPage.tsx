@@ -4,8 +4,10 @@ import { Line } from "@ant-design/plots";
 import dayjs from "dayjs";
 import { dashboardApi } from "../api/dashboard";
 import { useAccounts } from "../context/AccountContext";
-import { AccountSelector } from "../components/AccountSelector";
 import { AccountsOverview } from "../components/AccountsOverview";
+import { CashFlowCard } from "../components/CashFlowCard";
+import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
+import { LastRecordsCard } from "../components/LastRecordsCard";
 import { formatMoney } from "../components/Money";
 
 export function DashboardPage() {
@@ -51,12 +53,9 @@ export function DashboardPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Dashboard
-        </Typography.Title>
-        <AccountSelector />
-      </Row>
+      <Typography.Title level={3} style={{ marginBottom: 16 }}>
+        Dashboard
+      </Typography.Title>
 
       <AccountsOverview />
 
@@ -90,7 +89,16 @@ export function DashboardPage() {
         </Col>
       </Row>
 
-      <Row gutter={16}>
+      <Row gutter={16} style={{ marginBottom: 24 }}>
+        <Col span={8}>
+          <CashFlowCard accountId={selectedAccountId} />
+        </Col>
+        <Col span={16}>
+          <ExpensesStructureCard accountId={selectedAccountId} />
+        </Col>
+      </Row>
+
+      <Row gutter={16} style={{ marginBottom: 24 }}>
         <Col span={14}>
           <Card title="Saldo projetado">
             {projectionQuery.isLoading ? (
@@ -138,6 +146,12 @@ export function DashboardPage() {
               />
             )}
           </Card>
+        </Col>
+      </Row>
+
+      <Row gutter={16}>
+        <Col span={24}>
+          <LastRecordsCard accountId={selectedAccountId} />
         </Col>
       </Row>
     </div>

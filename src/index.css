@@ -6,3 +6,61 @@ body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+.accounts-overview {
+  display: grid;
+  /* auto-fit (not auto-fill): with only a handful of accounts, auto-fill
+     keeps the extra empty tracks it would need for a full row, leaving
+     visible dead space — auto-fit collapses those to 0 so the existing
+     tiles' 1fr actually absorbs the remaining width. */
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.account-tile {
+  display: block;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+.account-tile:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.account-tile:active {
+  transform: translateY(0);
+  filter: brightness(0.97);
+}
+
+.account-tile--selected {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.account-tile__name {
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-tile__balance {
+  margin-top: 6px;
+  font-weight: 500;
+  font-size: 16px;
+}

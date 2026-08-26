@@ -1,5 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
-import { Col, Row, Skeleton } from "antd";
+import { Skeleton } from "antd";
 import { dashboardApi } from "../api/dashboard";
 import { useAccounts } from "../context/AccountContext";
 import { formatMoney } from "./Money";
@@ -8,6 +8,11 @@ import { formatMoney } from "./Money";
  * account, colored like the account itself, showing its current balance at
  * a glance. Clicking a tile selects that account everywhere else on the
  * page (and on Records/Installments, via the shared AccountContext).
+ *
+ * CSS Grid (`.accounts-overview`, in index.css) rather than antd's 24-col
+ * Row/Col: with only a handful of accounts, a fixed-column grid leaves an
+ * uneven gap on the last row at most breakpoints; `auto-fill` sizes tiles
+ * to fill the row exactly, however many there are.
  */
 export function AccountsOverview() {
   const { accounts, selectedAccountId, setSelectedAccountId } = useAccounts();
@@ -20,40 +25,29 @@ export function AccountsOverview() {
   });
 
   return (
-    <Row gutter={[12, 12]} style={{ marginBottom: 24 }}>
+    <div className="accounts-overview">
       {accounts.map((account, index) => {
         const isSelected = account.id === selectedAccountId;
         const balanceQuery = balanceQueries[index];
         return (
-          <Col key={account.id} xs={12} sm={8} md={6} lg={4}>
-            <button
-              type="button"
-              onClick={() => setSelectedAccountId(account.id)}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                cursor: "pointer",
-                border: isSelected ? "2px solid rgba(0,0,0,0.65)" : "2px solid transparent",
-                borderRadius: 8,
-                padding: 12,
-                background: account.color,
-                color: "#fff",
-              }}
-            >
-              <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }}>
-                {account.name}
+          <button
+            key={account.id}
+            type="button"
+            className={`account-tile${isSelected ? " account-tile--selected" : ""}`}
+            style={{ background: account.color }}
+            onClick={() => setSelectedAccountId(account.id)}
+          >
+            <div className="account-tile__name">{account.name}</div>
+            {balanceQuery.isLoading ? (
+              <Skeleton.Input active size="small" style={{ marginTop: 6 }} />
+            ) : (
+              <div className="account-tile__balance">
+                {balanceQuery.data ? formatMoney(balanceQuery.data.balance) : "—"}
               </div>
-              {balanceQuery.isLoading ? (
-                <Skeleton.Input active size="small" style={{ marginTop: 4 }} />
-              ) : (
-                <div style={{ fontWeight: 500 }}>
-                  {balanceQuery.data ? formatMoney(balanceQuery.data.balance) : "—"}
-                </div>
-              )}
-            </button>
-          </Col>
+            )}
+          </button>
         );
       })}
-    </Row>
+    </div>
   );
 }

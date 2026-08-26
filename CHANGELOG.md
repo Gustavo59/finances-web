@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - New accounts now default to a random color from a curated palette, chosen to avoid repeating a color already used by an existing account.
 - Dashboard shows an accounts overview grid (one colored tile per account with its current balance) at the top, mirroring Wallet by BudgetBakers' home screen. Clicking a tile selects that account across the whole page.
+- Dashboard now also has Cash Flow (income vs. expense this month), Expenses Structure (spending by category, donut + legend), and Last Records widgets — closing the gap against Wallet's own dashboard, which had these but this app didn't.
+
+### Changed
+
+- Removed the account dropdown selector from the Dashboard — redundant now that the accounts overview grid's tiles already select an account on click.
+
+### Fixed
+
+- Account tiles now actually show a hover state (lift + shadow), via real CSS instead of an unstyled `<button>`.
+- Account overview grid used `auto-fill` instead of `auto-fit`, which left dead space at the end of the row instead of letting existing tiles stretch to fill it — especially visible with only a handful of accounts.
 
 ## [0.1.0] - 2026-08-26
 

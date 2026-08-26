@@ -6,6 +6,7 @@ export interface ListRecordsParams {
   category_id?: string;
   date_from?: string;
   date_to?: string;
+  limit?: number;
 }
 
 export const recordsApi = {

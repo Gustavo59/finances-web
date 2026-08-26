@@ -5,6 +5,7 @@ import dayjs from "dayjs";
 import { dashboardApi } from "../api/dashboard";
 import { useAccounts } from "../context/AccountContext";
 import { AccountSelector } from "../components/AccountSelector";
+import { AccountsOverview } from "../components/AccountsOverview";
 import { formatMoney } from "../components/Money";
 
 export function DashboardPage() {
@@ -56,6 +57,8 @@ export function DashboardPage() {
         </Typography.Title>
         <AccountSelector />
       </Row>
+
+      <AccountsOverview />
 
       <Row gutter={16} style={{ marginBottom: 24 }}>
         <Col span={8}>

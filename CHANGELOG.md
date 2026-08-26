@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New accounts now default to a random color from a curated palette, chosen to avoid repeating a color already used by an existing account.
 - Dashboard shows an accounts overview grid (one colored tile per account with its current balance) at the top, mirroring Wallet by BudgetBakers' home screen. Clicking a tile selects that account across the whole page.
 - Dashboard now also has Cash Flow (income vs. expense this month), Expenses Structure (spending by category, donut + legend), and Last Records widgets — closing the gap against Wallet's own dashboard, which had these but this app didn't.
+- "Add record" is now a button in the app header, reachable from every page — mirrors Wallet, where this isn't scoped to one page either. Includes its own account picker (defaulting to the currently selected account) since it can now be opened without a page-level account context driving it.
 
 ### Changed
 
 - Removed the account dropdown selector from the Dashboard — redundant now that the accounts overview grid's tiles already select an account on click.
+- Records page no longer has its own local "Novo record" button/modal — superseded by the header's global one, which now also does its job.
 
 ### Fixed
 

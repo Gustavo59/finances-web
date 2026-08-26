@@ -1,0 +1,107 @@
+import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DatePicker, Form, Input, InputNumber, Modal, Segmented, Select } from "antd";
+import dayjs from "dayjs";
+import { recordsApi } from "../api/records";
+import { categoriesApi } from "../api/categories";
+import { useAccounts } from "../context/AccountContext";
+import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
+import type { RecordDirection } from "../api/types";
+
+/** Global "Add Record" flow, opened from the button in the app header (see
+ * App.tsx) so it's reachable from any page — mirrors Wallet by BudgetBakers,
+ * where "Record" lives in the header rather than being local to one page.
+ * Includes its own Account select (defaulting to whatever's selected in
+ * AccountContext) since, unlike the old Records-page-local version, this
+ * can be opened from pages that aren't scoped to a single account view.
+ */
+export function AddRecordModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { accounts, selectedAccountId } = useAccounts();
+  const queryClient = useQueryClient();
+  const [form] = Form.useForm();
+
+  const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
+
+  const createMutation = useMutation({
+    mutationFn: recordsApi.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["records"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      onClose();
+    },
+  });
+
+  useEffect(() => {
+    if (open) {
+      form.resetFields();
+      form.setFieldsValue({
+        direction: "expense",
+        payment_type: "other",
+        date: dayjs(),
+        account_id: selectedAccountId ?? undefined,
+      });
+    }
+  }, [open, selectedAccountId, form]);
+
+  return (
+    <Modal
+      title="Add record"
+      open={open}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      confirmLoading={createMutation.isPending}
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={(values) =>
+          createMutation.mutate({
+            ...values,
+            date: values.date.format("YYYY-MM-DD"),
+            amount: String(values.amount),
+          })
+        }
+      >
+        <Form.Item name="direction" label="Tipo" rules={[{ required: true }]}>
+          <Segmented<RecordDirection>
+            block
+            options={[
+              { label: "Gasto", value: "expense" },
+              { label: "Receita", value: "income" },
+            ]}
+          />
+        </Form.Item>
+        <Form.Item name="amount" label="Valor" rules={[{ required: true }]}>
+          <InputNumber min={0.01} step={0.01} precision={2} style={{ width: "100%" }} autoFocus />
+        </Form.Item>
+        <Form.Item name="account_id" label="Conta" rules={[{ required: true }]}>
+          <Select
+            placeholder="Selecione a conta"
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+          />
+        </Form.Item>
+        <Form.Item name="date" label="Data" rules={[{ required: true }]}>
+          <DatePicker style={{ width: "100%" }} format="DD/MM/YYYY" />
+        </Form.Item>
+        <Form.Item name="category_id" label="Categoria">
+          <Select
+            allowClear
+            placeholder="Selecione"
+            options={categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name }))}
+          />
+        </Form.Item>
+        <Form.Item name="payment_type" label="Forma de pagamento">
+          <Select
+            options={Object.entries(PAYMENT_TYPE_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+          />
+        </Form.Item>
+        <Form.Item name="note" label="Nota">
+          <Input placeholder="Ex: Uber para o trabalho" />
+        </Form.Item>
+      </Form>
+    </Modal>
+  );
+}

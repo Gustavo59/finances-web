@@ -1,23 +1,5 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Button,
-  DatePicker,
-  Empty,
-  Form,
-  Input,
-  InputNumber,
-  Modal,
-  Popconfirm,
-  Row,
-  Segmented,
-  Select,
-  Table,
-  Tag,
-  Typography,
-  message,
-} from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { Button, Empty, Popconfirm, Row, Table, Tag, Typography, message } from "antd";
 import dayjs from "dayjs";
 import type { ColumnsType } from "antd/es/table";
 import { recordsApi } from "../api/records";
@@ -25,22 +7,12 @@ import { categoriesApi } from "../api/categories";
 import { useAccounts } from "../context/AccountContext";
 import { AccountSelector } from "../components/AccountSelector";
 import { Money } from "../components/Money";
-import type { LedgerRecord, RecordDirection } from "../api/types";
-
-const PAYMENT_TYPE_LABELS: Record<string, string> = {
-  cash: "Dinheiro",
-  debit_card: "Débito",
-  credit_card: "Crédito",
-  pix: "Pix",
-  transfer: "Transferência",
-  other: "Outro",
-};
+import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
+import type { LedgerRecord } from "../api/types";
 
 export function RecordsPage() {
   const { selectedAccountId } = useAccounts();
   const queryClient = useQueryClient();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form] = Form.useForm();
 
   const recordsQuery = useQuery({
     queryKey: ["records", selectedAccountId],
@@ -49,16 +21,6 @@ export function RecordsPage() {
   });
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
-
-  const createMutation = useMutation({
-    mutationFn: recordsApi.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["records"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      setModalOpen(false);
-      form.resetFields();
-    },
-  });
 
   const removeMutation = useMutation({
     mutationFn: recordsApi.remove,
@@ -88,7 +50,7 @@ export function RecordsPage() {
     {
       title: "Pagamento",
       dataIndex: "payment_type",
-      render: (type) => PAYMENT_TYPE_LABELS[type] ?? type,
+      render: (type) => PAYMENT_TYPE_LABELS[type as keyof typeof PAYMENT_TYPE_LABELS] ?? type,
       width: 130,
     },
     {
@@ -134,12 +96,7 @@ export function RecordsPage() {
         <Typography.Title level={3} style={{ margin: 0 }}>
           Records
         </Typography.Title>
-        <Row gutter={12}>
-          <AccountSelector />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
-            Novo record
-          </Button>
-        </Row>
+        <AccountSelector />
       </Row>
 
       <Table
@@ -148,61 +105,6 @@ export function RecordsPage() {
         dataSource={recordsQuery.data ?? []}
         loading={recordsQuery.isLoading}
       />
-
-      <Modal
-        title="Novo record"
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        onOk={() => form.submit()}
-        confirmLoading={createMutation.isPending}
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          initialValues={{ direction: "expense", payment_type: "other", date: dayjs() }}
-          onFinish={(values) =>
-            createMutation.mutate({
-              ...values,
-              account_id: selectedAccountId,
-              date: values.date.format("YYYY-MM-DD"),
-              amount: String(values.amount),
-            })
-          }
-        >
-          <Form.Item name="direction" label="Tipo" rules={[{ required: true }]}>
-            <Segmented<RecordDirection>
-              options={[
-                { label: "Gasto", value: "expense" },
-                { label: "Receita", value: "income" },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item name="amount" label="Valor" rules={[{ required: true }]}>
-            <InputNumber min={0.01} step={0.01} precision={2} style={{ width: "100%" }} />
-          </Form.Item>
-          <Form.Item name="date" label="Data" rules={[{ required: true }]}>
-            <DatePicker style={{ width: "100%" }} format="DD/MM/YYYY" />
-          </Form.Item>
-          <Form.Item name="category_id" label="Categoria">
-            <Select
-              allowClear
-              placeholder="Selecione"
-              options={categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name }))}
-            />
-          </Form.Item>
-          <Form.Item name="payment_type" label="Forma de pagamento">
-            <Select
-              options={Object.entries(PAYMENT_TYPE_LABELS).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="note" label="Nota">
-            <Input placeholder="Ex: Uber para o trabalho" />
-          </Form.Item>
-        </Form>
-      </Modal>
     </div>
   );
 }

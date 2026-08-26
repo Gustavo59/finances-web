@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-26
+
 ### Added
 
 - New "Importar fatura" page: upload a Banco Inter credit-card invoice PDF, review the detected expense lines in a checkbox-preview table (all pre-checked, bill payments/auto-debit payments already excluded server-side), and bulk-import the ones you keep as transactions on a chosen account. Category is left unset — assign it later on the Transações page like any manually-typed transaction.

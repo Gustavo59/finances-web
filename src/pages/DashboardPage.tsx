@@ -7,7 +7,7 @@ import { useAccounts } from "../context/AccountContext";
 import { AccountsOverview } from "../components/AccountsOverview";
 import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
-import { LastRecordsCard } from "../components/LastRecordsCard";
+import { LastTransactionsCard } from "../components/LastTransactionsCard";
 import { formatMoney } from "../components/Money";
 import { getPeriodRange, type Period } from "../components/PeriodSelector";
 
@@ -162,7 +162,7 @@ export function DashboardPage({ period }: { period: Period }) {
 
       <Row gutter={16}>
         <Col span={24}>
-          <LastRecordsCard accountId={selectedAccountId} />
+          <LastTransactionsCard accountId={selectedAccountId} />
         </Col>
       </Row>
     </div>

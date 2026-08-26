@@ -18,27 +18,26 @@ import {
 } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { recordsApi } from "../api/records";
+import { transactionsApi } from "../api/transactions";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
-import { AddRecordModal } from "../components/AddRecordModal";
+import { AddTransactionModal } from "../components/AddTransactionModal";
 import { Money } from "../components/Money";
-import { PAYMENT_TYPE_LABELS } from "../utils/paymentTypes";
 import { type Period, getPeriodRange } from "../components/PeriodSelector";
-import type { LedgerRecord, RecordDirection } from "../api/types";
+import type { Transaction, TransactionDirection } from "../api/types";
 
 /** A category filter option is either "the whole category" (`cat:<id>`) or
- * one specific subcategory (`sub:<id>`). Since a record's category_id is
- * always kept in sync with its subcategory's parent (see the API's
- * resolve_category_id), matching on `cat:` already covers every record
- * under that category — bare or drilled into any of its subcategories —
- * with no need to also select each child individually.
+ * one specific subcategory (`sub:<id>`). Since a transaction's category_id
+ * is always kept in sync with its subcategory's parent (see the API's
+ * resolve_category_id), matching on `cat:` already covers every
+ * transaction under that category — bare or drilled into any of its
+ * subcategories — with no need to also select each child individually.
  */
-function matchesCategoryFilter(record: LedgerRecord, token: string): boolean {
+function matchesCategoryFilter(transaction: Transaction, token: string): boolean {
   const [kind, id] = token.split(":");
-  if (kind === "cat") return record.category_id === id;
-  if (kind === "sub") return record.subcategory_id === id;
+  if (kind === "cat") return transaction.category_id === id;
+  if (kind === "sub") return transaction.subcategory_id === id;
   return false;
 }
 
@@ -51,43 +50,43 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "amount_asc", label: "Menor valor primeiro" },
 ];
 
-function signedAmount(record: LedgerRecord): number {
-  const amount = Number(record.amount);
-  return record.direction === "expense" ? -amount : amount;
+function signedAmount(transaction: Transaction): number {
+  const amount = Number(transaction.amount);
+  return transaction.direction === "expense" ? -amount : amount;
 }
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Records grouped by date, mirroring Wallet's Records page: a sticky-ish
- * day header with that day's net total, then each record as a row you can
- * click to edit (installment records excluded — same rule as delete). Only
- * grouped when sorting by date; an amount-based sort renders a flat list
- * since day grouping wouldn't reflect the sort order.
+/** Transactions grouped by date, mirroring Wallet's Records page: a
+ * sticky-ish day header with that day's net total, then each transaction
+ * as a row you can click to edit (installment transactions excluded —
+ * same rule as delete). Only grouped when sorting by date; an
+ * amount-based sort renders a flat list since day grouping wouldn't
+ * reflect the sort order.
  */
-export function RecordsPage({ period }: { period: Period }) {
+export function TransactionsPage({ period }: { period: Period }) {
   const { accounts } = useAccounts();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [accountIds, setAccountIds] = useState<string[]>([]);
   const [categoryFilters, setCategoryFilters] = useState<string[]>([]);
-  const [paymentTypes, setPaymentTypes] = useState<string[]>([]);
-  const [direction, setDirection] = useState<"all" | RecordDirection>("all");
+  const [direction, setDirection] = useState<"all" | TransactionDirection>("all");
   const [minAmount, setMinAmount] = useState<number | null>(null);
   const [maxAmount, setMaxAmount] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("date_desc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [editingRecord, setEditingRecord] = useState<LedgerRecord | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
   const { from, to } = getPeriodRange(period);
   const dateFrom = from.format("YYYY-MM-DD");
   const dateTo = to.format("YYYY-MM-DD");
 
-  const recordsQuery = useQuery({
-    queryKey: ["records", dateFrom, dateTo],
-    queryFn: () => recordsApi.list({ date_from: dateFrom, date_to: dateTo }),
+  const transactionsQuery = useQuery({
+    queryKey: ["transactions", dateFrom, dateTo],
+    queryFn: () => transactionsApi.list({ date_from: dateFrom, date_to: dateTo }),
     enabled: accounts.length > 0,
   });
 
@@ -98,24 +97,24 @@ export function RecordsPage({ period }: { period: Period }) {
   });
 
   const bulkRemoveMutation = useMutation({
-    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => recordsApi.remove(id))),
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => transactionsApi.remove(id))),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["records"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setSelectedIds(new Set());
     },
-    onError: () => message.error("Não foi possível excluir um ou mais records selecionados."),
+    onError: () => message.error("Não foi possível excluir uma ou mais transações selecionadas."),
   });
 
   const removeMutation = useMutation({
-    mutationFn: recordsApi.remove,
+    mutationFn: transactionsApi.remove,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["records"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
     onError: () =>
       message.error(
-        "Não foi possível excluir — este record pode pertencer a uma compra parcelada.",
+        "Não foi possível excluir — esta transação pode pertencer a uma compra parcelada.",
       ),
   });
 
@@ -142,30 +141,29 @@ export function RecordsPage({ period }: { period: Period }) {
     [categoriesQuery.data, subcategoriesQuery.data],
   );
 
-  const filteredRecords = useMemo(() => {
-    let items = recordsQuery.data ?? [];
+  const filteredTransactions = useMemo(() => {
+    let items = transactionsQuery.data ?? [];
     const query = search.trim().toLowerCase();
     if (query) {
-      items = items.filter((r) => {
-        const category = r.category_id ? categoryById.get(r.category_id) : null;
-        const subcategory = r.subcategory_id ? subcategoryById.get(r.subcategory_id) : null;
-        const account = accountById.get(r.account_id);
+      items = items.filter((t) => {
+        const category = t.category_id ? categoryById.get(t.category_id) : null;
+        const subcategory = t.subcategory_id ? subcategoryById.get(t.subcategory_id) : null;
+        const account = accountById.get(t.account_id);
         return (
-          r.note?.toLowerCase().includes(query) ||
+          t.note?.toLowerCase().includes(query) ||
           category?.name.toLowerCase().includes(query) ||
           subcategory?.name.toLowerCase().includes(query) ||
           account?.name.toLowerCase().includes(query)
         );
       });
     }
-    if (accountIds.length > 0) items = items.filter((r) => accountIds.includes(r.account_id));
+    if (accountIds.length > 0) items = items.filter((t) => accountIds.includes(t.account_id));
     if (categoryFilters.length > 0) {
-      items = items.filter((r) => categoryFilters.some((token) => matchesCategoryFilter(r, token)));
+      items = items.filter((t) => categoryFilters.some((token) => matchesCategoryFilter(t, token)));
     }
-    if (paymentTypes.length > 0) items = items.filter((r) => paymentTypes.includes(r.payment_type));
-    if (direction !== "all") items = items.filter((r) => r.direction === direction);
-    if (minAmount != null) items = items.filter((r) => Number(r.amount) >= minAmount);
-    if (maxAmount != null) items = items.filter((r) => Number(r.amount) <= maxAmount);
+    if (direction !== "all") items = items.filter((t) => t.direction === direction);
+    if (minAmount != null) items = items.filter((t) => Number(t.amount) >= minAmount);
+    if (maxAmount != null) items = items.filter((t) => Number(t.amount) <= maxAmount);
 
     return [...items].sort((a, b) => {
       switch (sortBy) {
@@ -180,14 +178,13 @@ export function RecordsPage({ period }: { period: Period }) {
       }
     });
   }, [
-    recordsQuery.data,
+    transactionsQuery.data,
     search,
     accountById,
     categoryById,
     subcategoryById,
     accountIds,
     categoryFilters,
-    paymentTypes,
     direction,
     minAmount,
     maxAmount,
@@ -196,16 +193,18 @@ export function RecordsPage({ period }: { period: Period }) {
 
   const groupedByDay = useMemo(() => {
     if (!sortBy.startsWith("date")) return null;
-    const groups = new Map<string, LedgerRecord[]>();
-    for (const record of filteredRecords) {
-      if (!groups.has(record.date)) groups.set(record.date, []);
-      groups.get(record.date)!.push(record);
+    const groups = new Map<string, Transaction[]>();
+    for (const transaction of filteredTransactions) {
+      if (!groups.has(transaction.date)) groups.set(transaction.date, []);
+      groups.get(transaction.date)!.push(transaction);
     }
     return Array.from(groups.entries());
-  }, [filteredRecords, sortBy]);
+  }, [filteredTransactions, sortBy]);
 
-  const totalNet = filteredRecords.reduce((sum, r) => sum + signedAmount(r), 0);
-  const selectableIds = filteredRecords.filter((r) => !r.installment_purchase_id).map((r) => r.id);
+  const totalNet = filteredTransactions.reduce((sum, t) => sum + signedAmount(t), 0);
+  const selectableIds = filteredTransactions
+    .filter((t) => !t.installment_purchase_id)
+    .map((t) => t.id);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
 
   function toggleSelectAll() {
@@ -225,7 +224,6 @@ export function RecordsPage({ period }: { period: Period }) {
     search !== "" ||
     accountIds.length > 0 ||
     categoryFilters.length > 0 ||
-    paymentTypes.length > 0 ||
     direction !== "all" ||
     minAmount != null ||
     maxAmount != null;
@@ -234,45 +232,47 @@ export function RecordsPage({ period }: { period: Period }) {
     setSearch("");
     setAccountIds([]);
     setCategoryFilters([]);
-    setPaymentTypes([]);
     setDirection("all");
     setMinAmount(null);
     setMaxAmount(null);
   }
 
-  function renderRow(record: LedgerRecord) {
-    const category = record.category_id ? categoryById.get(record.category_id) : undefined;
-    const subcategory = record.subcategory_id
-      ? subcategoryById.get(record.subcategory_id)
+  function renderRow(transaction: Transaction) {
+    const category = transaction.category_id
+      ? categoryById.get(transaction.category_id)
+      : undefined;
+    const subcategory = transaction.subcategory_id
+      ? subcategoryById.get(transaction.subcategory_id)
       : undefined;
     const categoryLabel = subcategory
       ? category
         ? `${category.name} › ${subcategory.name}`
         : subcategory.name
       : category?.name;
-    const account = accountById.get(record.account_id);
-    const editable = !record.installment_purchase_id;
+    const account = accountById.get(transaction.account_id);
+    const editable = !transaction.installment_purchase_id;
     return (
       <div
-        key={record.id}
+        key={transaction.id}
         className="list-row"
         style={{ cursor: editable ? "pointer" : "default" }}
-        onClick={() => editable && setEditingRecord(record)}
+        onClick={() => editable && setEditingTransaction(transaction)}
       >
         <Checkbox
-          checked={selectedIds.has(record.id)}
+          checked={selectedIds.has(transaction.id)}
           disabled={!editable}
           onClick={(e) => e.stopPropagation()}
-          onChange={() => toggleOne(record.id)}
+          onChange={() => toggleOne(transaction.id)}
         />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {account && <Tag color={account.color}>{account.name}</Tag>}
             {category ? <Tag color={category.color}>{categoryLabel}</Tag> : "—"}
-            {record.installment_number && <Tag color="blue">{record.installment_number}ª</Tag>}
-            <Tag>{PAYMENT_TYPE_LABELS[record.payment_type]}</Tag>
+            {transaction.installment_number && (
+              <Tag color="blue">{transaction.installment_number}ª</Tag>
+            )}
           </div>
-          {record.note && (
+          {transaction.note && (
             <div
               style={{
                 color: "rgba(0,0,0,0.65)",
@@ -282,20 +282,22 @@ export function RecordsPage({ period }: { period: Period }) {
                 whiteSpace: "nowrap",
               }}
             >
-              {record.note}
+              {transaction.note}
             </div>
           )}
         </div>
         <Money
-          value={record.direction === "expense" ? `-${record.amount}` : record.amount}
+          value={
+            transaction.direction === "expense" ? `-${transaction.amount}` : transaction.amount
+          }
           colorize
         />
         {editable && (
           <Popconfirm
-            title="Excluir record?"
+            title="Excluir transação?"
             onConfirm={(e) => {
               e?.stopPropagation();
-              removeMutation.mutate(record.id);
+              removeMutation.mutate(transaction.id);
             }}
           >
             <Button
@@ -314,7 +316,7 @@ export function RecordsPage({ period }: { period: Period }) {
   if (accounts.length === 0) {
     return (
       <div>
-        <Typography.Title level={3}>Records</Typography.Title>
+        <Typography.Title level={3}>Transações</Typography.Title>
         <Empty description="Crie uma conta para começar" />
       </div>
     );
@@ -323,7 +325,7 @@ export function RecordsPage({ period }: { period: Period }) {
   return (
     <div>
       <Typography.Title level={3} style={{ marginBottom: 16 }}>
-        Records
+        Transações
       </Typography.Title>
 
       <Space wrap style={{ marginBottom: 16 }}>
@@ -356,18 +358,7 @@ export function RecordsPage({ period }: { period: Period }) {
           onChange={setCategoryFilters}
           options={categoryFilterOptions}
         />
-        <Select
-          mode="multiple"
-          allowClear
-          placeholder="Forma de pagamento"
-          style={{ minWidth: 180 }}
-          maxTagCount="responsive"
-          optionFilterProp="label"
-          value={paymentTypes}
-          onChange={setPaymentTypes}
-          options={Object.entries(PAYMENT_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
-        />
-        <Segmented<"all" | RecordDirection>
+        <Segmented<"all" | TransactionDirection>
           value={direction}
           onChange={setDirection}
           options={[
@@ -409,18 +400,18 @@ export function RecordsPage({ period }: { period: Period }) {
             Selecionar tudo
           </Checkbox>
           <Typography.Text type="secondary">
-            {filteredRecords.length} record{filteredRecords.length === 1 ? "" : "s"} encontrado
-            {filteredRecords.length === 1 ? "" : "s"}
+            {filteredTransactions.length} transaç{filteredTransactions.length === 1 ? "ão" : "ões"}{" "}
+            encontrada{filteredTransactions.length === 1 ? "" : "s"}
           </Typography.Text>
         </Space>
         <Space size="middle">
           {selectedIds.size > 0 && (
             <Popconfirm
-              title={`Excluir ${selectedIds.size} record(s)?`}
+              title={`Excluir ${selectedIds.size} transação(ões)?`}
               onConfirm={() => bulkRemoveMutation.mutate([...selectedIds])}
             >
               <Button danger loading={bulkRemoveMutation.isPending}>
-                Excluir selecionados ({selectedIds.size})
+                Excluir selecionadas ({selectedIds.size})
               </Button>
             </Popconfirm>
           )}
@@ -430,13 +421,13 @@ export function RecordsPage({ period }: { period: Period }) {
         </Space>
       </Row>
 
-      {recordsQuery.isLoading ? (
+      {transactionsQuery.isLoading ? (
         <Spin />
-      ) : filteredRecords.length === 0 ? (
-        <Empty description="Nenhum record encontrado" />
+      ) : filteredTransactions.length === 0 ? (
+        <Empty description="Nenhuma transação encontrada" />
       ) : groupedByDay ? (
         <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
-          {groupedByDay.map(([date, records]) => (
+          {groupedByDay.map(([date, transactions]) => (
             <div key={date}>
               <div
                 style={{
@@ -450,24 +441,24 @@ export function RecordsPage({ period }: { period: Period }) {
                 }}
               >
                 <span>{capitalize(dayjs(date).format("DD [de] MMMM [de] YYYY"))}</span>
-                <Money value={records.reduce((sum, r) => sum + signedAmount(r), 0)} colorize />
+                <Money value={transactions.reduce((sum, t) => sum + signedAmount(t), 0)} colorize />
               </div>
               <Space orientation="vertical" size={4} style={{ width: "100%" }}>
-                {records.map(renderRow)}
+                {transactions.map(renderRow)}
               </Space>
             </div>
           ))}
         </Space>
       ) : (
         <Space orientation="vertical" size={4} style={{ width: "100%" }}>
-          {filteredRecords.map(renderRow)}
+          {filteredTransactions.map(renderRow)}
         </Space>
       )}
 
-      <AddRecordModal
-        open={!!editingRecord}
-        record={editingRecord}
-        onClose={() => setEditingRecord(null)}
+      <AddTransactionModal
+        open={!!editingTransaction}
+        transaction={editingTransaction}
+        onClose={() => setEditingTransaction(null)}
       />
     </div>
   );

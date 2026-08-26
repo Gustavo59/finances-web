@@ -1,6 +1,4 @@
-export type RecordDirection = "income" | "expense";
-
-export type PaymentType = "cash" | "debit_card" | "credit_card" | "pix" | "transfer" | "other";
+export type TransactionDirection = "income" | "expense";
 
 export interface Account {
   id: string;
@@ -20,10 +18,10 @@ export interface Category {
 
 export type CategoryInput = Omit<Category, "id">;
 
-/** A leaf under a Category (e.g. "Mangás" under "Hobby") — what a record
- * actually categorizes against when the bare Category isn't specific
- * enough. Color always comes from the parent Category; only the icon is
- * its own. */
+/** A leaf under a Category (e.g. "Mangás" under "Hobby") — what a
+ * transaction actually categorizes against when the bare Category isn't
+ * specific enough. Color always comes from the parent Category; only the
+ * icon is its own. */
 export interface Subcategory {
   id: string;
   category_id: string;
@@ -33,29 +31,25 @@ export interface Subcategory {
 
 export type SubcategoryInput = Omit<Subcategory, "id">;
 
-// Named LedgerRecord (not Record) to avoid shadowing TypeScript's built-in
-// `Record<K, V>` utility type anywhere this is imported.
-export interface LedgerRecord {
+export interface Transaction {
   id: string;
   account_id: string;
   category_id: string | null;
   subcategory_id: string | null;
-  direction: RecordDirection;
+  direction: TransactionDirection;
   amount: string;
-  payment_type: PaymentType;
   date: string;
   note: string | null;
   installment_purchase_id: string | null;
   installment_number: number | null;
 }
 
-export interface RecordInput {
+export interface TransactionInput {
   account_id: string;
   category_id?: string | null;
   subcategory_id?: string | null;
-  direction: RecordDirection;
+  direction: TransactionDirection;
   amount: string;
-  payment_type?: PaymentType;
   date: string;
   note?: string | null;
 }
@@ -70,7 +64,7 @@ export interface InstallmentPurchase {
   installment_count: number;
   first_due_date: string;
   note: string | null;
-  records: LedgerRecord[];
+  transactions: Transaction[];
 }
 
 export interface InstallmentPurchaseInput {
@@ -107,7 +101,7 @@ export interface CommittedTotal {
 
 export interface Commitments {
   account_id: string;
-  items: LedgerRecord[];
+  items: Transaction[];
 }
 
 export interface CashFlow {
@@ -126,4 +120,20 @@ export interface CategoryExpense {
 export interface ExpensesByCategory {
   account_id: string;
   items: CategoryExpense[];
+}
+
+export interface ParsedTransaction {
+  date: string;
+  description: string;
+  amount: string;
+}
+
+export interface InvoiceParseResponse {
+  bank: string;
+  transactions: ParsedTransaction[];
+}
+
+export interface InvoiceImportConfirmInput {
+  account_id: string;
+  transactions: ParsedTransaction[];
 }

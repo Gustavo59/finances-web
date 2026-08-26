@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New "Importar fatura" page: upload a Banco Inter credit-card invoice PDF, review the detected expense lines in a checkbox-preview table (all pre-checked, bill payments/auto-debit payments already excluded server-side), and bulk-import the ones you keep as transactions on a chosen account. Category is left unset — assign it later on the Transações page like any manually-typed transaction.
+- "Parcelado?" toggle on the transaction modal — creating an expense can now be split into N monthly installments right there (reuses the same `/installment-purchases` flow the Parcelamentos page used to expose through its own modal), no need to leave the flow to record a parceled purchase.
+
+### Changed
+
+- **Breaking:** Renamed "Records" to "Transações" throughout — route `/records` → `/transactions`, nav label and page title, header "Record" button → "Transação", `LedgerRecord`/`RecordInput` types → `Transaction`/`TransactionInput` (this also retires the old workaround naming, since `Transaction` doesn't collide with TypeScript's built-in `Record<K, V>`).
+- Removed the "Forma de pagamento" field and filter — every transaction is just an expense or income now, matching the backend's removal of `payment_type`.
+- Parcelamentos page no longer has its own "Nova compra parcelada" creation modal — creating an installment purchase now happens exclusively through the "Parcelado?" toggle on the "+ Transação" flow; this page is list/track/delete only.
+
 ## [0.2.0] - 2026-08-26
 
 ### Added

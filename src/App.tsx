@@ -12,16 +12,20 @@ import dayjs from "dayjs";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AccountsPage } from "./pages/AccountsPage";
-import { RecordsPage } from "./pages/RecordsPage";
+import { TransactionsPage } from "./pages/TransactionsPage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
-import { AddRecordModal } from "./components/AddRecordModal";
+import { AddTransactionModal } from "./components/AddTransactionModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
 
 const NAV_ITEMS = [
   { key: "/", icon: <DashboardOutlined />, label: <Link to="/">Dashboard</Link> },
   { key: "/accounts", icon: <BankOutlined />, label: <Link to="/accounts">Contas</Link> },
-  { key: "/records", icon: <UnorderedListOutlined />, label: <Link to="/records">Records</Link> },
+  {
+    key: "/transactions",
+    icon: <UnorderedListOutlined />,
+    label: <Link to="/transactions">Transações</Link>,
+  },
   {
     key: "/installments",
     icon: <CreditCardOutlined />,
@@ -32,9 +36,9 @@ const NAV_ITEMS = [
 
 function App() {
   const location = useLocation();
-  const [addRecordOpen, setAddRecordOpen] = useState(false);
+  const [addTransactionOpen, setAddTransactionOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
-  const showPeriodSelector = location.pathname === "/" || location.pathname === "/records";
+  const showPeriodSelector = location.pathname === "/" || location.pathname === "/transactions";
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -62,8 +66,12 @@ function App() {
             {showPeriodSelector && <PeriodSelector period={period} onChange={setPeriod} />}
           </div>
           <div style={{ justifySelf: "end" }}>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddRecordOpen(true)}>
-              Record
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setAddTransactionOpen(true)}
+            >
+              Transação
             </Button>
           </div>
         </Layout.Header>
@@ -71,13 +79,13 @@ function App() {
           <Routes>
             <Route path="/" element={<DashboardPage period={period} />} />
             <Route path="/accounts" element={<AccountsPage />} />
-            <Route path="/records" element={<RecordsPage period={period} />} />
+            <Route path="/transactions" element={<TransactionsPage period={period} />} />
             <Route path="/installments" element={<InstallmentsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
           </Routes>
         </Layout.Content>
       </Layout>
-      <AddRecordModal open={addRecordOpen} onClose={() => setAddRecordOpen(false)} />
+      <AddTransactionModal open={addTransactionOpen} onClose={() => setAddTransactionOpen(false)} />
     </Layout>
   );
 }

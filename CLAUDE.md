@@ -9,8 +9,10 @@ Frontend for Finances — React 19 + Vite + TypeScript, Ant Design (antd) for UI
 ## Architecture notes
 
 - **`AccountContext`** (`src/context/AccountContext.tsx`) holds the currently-selected account (defaults to the first one returned by the API) and is read by every page via `useAccounts()` — there's no per-page account state. The `AccountSelector` component is the only UI that changes it.
-- **`LedgerRecord`, not `Record`** (`src/api/types.ts`) — deliberately not named `Record` to avoid shadowing TypeScript's built-in `Record<K, V>` utility type, which several files in this codebase also use directly (e.g. the `PAYMENT_TYPE_LABELS: Record<string, string>` map in `RecordsPage.tsx`). Don't rename it back.
-- A `LedgerRecord` whose `installment_purchase_id` is set can't be edited or deleted from `/records` directly (the backend rejects it with 409) — the delete/edit actions are hidden or routed to `/installment-purchases` accordingly in `RecordsPage`/`InstallmentsPage`.
+- Code uses `Transaction`/`transactions` (matches the backend); only displayed UI text says "Transações" — same pattern as `/installments` route + "Parcelamentos" label. Don't reintroduce the old `Record`/`records` naming.
+- A `Transaction` whose `installment_purchase_id` is set can't be edited or deleted from `/transactions` directly (the backend rejects it with 409) — the delete/edit actions are hidden or routed to `/installment-purchases` accordingly in `TransactionsPage`/`InstallmentsPage`.
+- Creating an installment purchase only happens through the "Parcelado?" toggle in `AddTransactionModal` (only shown for a new expense, never while editing). `InstallmentsPage` has no creation UI of its own anymore — list/progress/delete only.
+- `ImportInvoicePage` (`/import-invoice`) uploads a PDF to the backend's `/invoice-imports/parse` for a preview, then `/invoice-imports/confirm` to bulk-create the checked rows as transactions — no client-side parsing, the PDF layout logic lives entirely in `finances-api`.
 
 ## Git & commits
 

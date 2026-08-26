@@ -24,9 +24,9 @@ import type { Category, CategoryInput, Subcategory, SubcategoryInput } from "../
 
 /** Categories management: a Category (e.g. "Hobby") is the color + top
  * group; each Subcategory (e.g. "Mangás", "Vinil") is a distinct leaf under
- * it, sharing the category's color but free to have its own icon. Records
- * pick a subcategory when they want that level of detail, or the bare
- * category when they don't — see the API's `resolve_category_id`.
+ * it, sharing the category's color but free to have its own icon.
+ * Transactions pick a subcategory when they want that level of detail, or
+ * the bare category when they don't — see the API's `resolve_category_id`.
  */
 export function CategoriesPage() {
   const queryClient = useQueryClient();
@@ -57,7 +57,7 @@ export function CategoriesPage() {
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["categories"] });
     queryClient.invalidateQueries({ queryKey: ["subcategories"] });
-    queryClient.invalidateQueries({ queryKey: ["records"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   };
 
@@ -160,7 +160,7 @@ export function CategoriesPage() {
                 </Button>
                 <Popconfirm
                   title="Excluir categoria?"
-                  description="As subcategorias dela também são excluídas. Records que usavam essa categoria ou suas subcategorias ficam sem categoria — não são apagados."
+                  description="As subcategorias dela também são excluídas. Transações que usavam essa categoria ou suas subcategorias ficam sem categoria — não são apagadas."
                   onConfirm={() => removeCategoryMutation.mutate(category.id)}
                 >
                   <Button size="small" danger>
@@ -184,7 +184,7 @@ export function CategoriesPage() {
                     </Button>
                     <Popconfirm
                       title="Excluir subcategoria?"
-                      description="Records que a usavam ficam só com a categoria — não são apagados."
+                      description="Transações que a usavam ficam só com a categoria — não são apagadas."
                       onConfirm={() => removeSubcategoryMutation.mutate(sub.id)}
                     >
                       <Button size="small" danger>

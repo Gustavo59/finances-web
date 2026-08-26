@@ -1,33 +1,33 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Listy, Skeleton, Tag } from "antd";
 import dayjs from "dayjs";
-import { recordsApi } from "../api/records";
+import { transactionsApi } from "../api/transactions";
 import { categoriesApi } from "../api/categories";
 import { Money } from "./Money";
 
-/** The 5 most recent records for the selected account, mirroring Wallet's
- * Last Records widget — recent activity visible right on the Dashboard,
- * not just on the separate Records page.
+/** The 5 most recent transactions for the selected account, mirroring
+ * Wallet's Last Records widget — recent activity visible right on the
+ * Dashboard, not just on the separate Transações page.
  */
-export function LastRecordsCard({ accountId }: { accountId: string }) {
-  const { data: records, isLoading } = useQuery({
-    queryKey: ["records", accountId, "recent"],
-    queryFn: () => recordsApi.list({ account_id: accountId, limit: 5 }),
+export function LastTransactionsCard({ accountId }: { accountId: string }) {
+  const { data: transactions, isLoading } = useQuery({
+    queryKey: ["transactions", accountId, "recent"],
+    queryFn: () => transactionsApi.list({ account_id: accountId, limit: 5 }),
   });
   const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
 
   return (
-    <Card title="Last Records">
+    <Card title="Últimas transações">
       {isLoading ? (
         <Skeleton active />
-      ) : !records || records.length === 0 ? (
-        <Empty description="Nenhum record ainda" />
+      ) : !transactions || transactions.length === 0 ? (
+        <Empty description="Nenhuma transação ainda" />
       ) : (
         <Listy
-          items={records}
+          items={transactions}
           rowKey="id"
-          itemRender={(record) => {
-            const category = categories?.find((c) => c.id === record.category_id);
+          itemRender={(transaction) => {
+            const category = categories?.find((c) => c.id === transaction.category_id);
             return (
               <div
                 style={{
@@ -41,11 +41,11 @@ export function LastRecordsCard({ accountId }: { accountId: string }) {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     {category && <Tag color={category.color}>{category.name}</Tag>}
-                    {record.installment_number && (
-                      <Tag color="blue">{record.installment_number}ª</Tag>
+                    {transaction.installment_number && (
+                      <Tag color="blue">{transaction.installment_number}ª</Tag>
                     )}
                   </div>
-                  {record.note && (
+                  {transaction.note && (
                     <div
                       style={{
                         color: "rgba(0,0,0,0.65)",
@@ -55,17 +55,21 @@ export function LastRecordsCard({ accountId }: { accountId: string }) {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {record.note}
+                      {transaction.note}
                     </div>
                   )}
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 12 }}>
                   <Money
-                    value={record.direction === "expense" ? `-${record.amount}` : record.amount}
+                    value={
+                      transaction.direction === "expense"
+                        ? `-${transaction.amount}`
+                        : transaction.amount
+                    }
                     colorize
                   />
                   <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>
-                    {dayjs(record.date).format("DD/MM/YYYY")}
+                    {dayjs(transaction.date).format("DD/MM/YYYY")}
                   </div>
                 </div>
               </div>

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Col, Empty, Listy, Row, Spin, Statistic, Tag, Typography } from "antd";
 import { Line } from "@ant-design/plots";
@@ -10,11 +9,10 @@ import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
 import { LastRecordsCard } from "../components/LastRecordsCard";
 import { formatMoney } from "../components/Money";
-import { getPeriodRange, PeriodSelector, type Period } from "../components/PeriodSelector";
+import { getPeriodRange, type Period } from "../components/PeriodSelector";
 
-export function DashboardPage() {
+export function DashboardPage({ period }: { period: Period }) {
   const { selectedAccountId } = useAccounts();
-  const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
   const periodRange = getPeriodRange(period);
   const periodFrom = periodRange.from.format("YYYY-MM-DD");
   const periodTo = periodRange.to.format("YYYY-MM-DD");
@@ -59,12 +57,9 @@ export function DashboardPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Dashboard
-        </Typography.Title>
-        <PeriodSelector period={period} onChange={setPeriod} />
-      </Row>
+      <Typography.Title level={3} style={{ marginBottom: 16 }}>
+        Dashboard
+      </Typography.Title>
 
       <AccountsOverview />
 

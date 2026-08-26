@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed the account dropdown selector from the Dashboard — redundant now that the accounts overview grid's tiles already select an account on click.
 - Records page no longer has its own local "Novo record" button/modal — superseded by the header's global one, which now also does its job.
+- Moved the period navigator from the Dashboard page body into the app header, centered between the sidebar and the Record button — only rendered on the Dashboard route, since it has no effect on the other pages.
 
 ### Fixed
 

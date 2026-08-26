@@ -7,12 +7,14 @@ import {
   PlusOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
+import dayjs from "dayjs";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { RecordsPage } from "./pages/RecordsPage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { AddRecordModal } from "./components/AddRecordModal";
+import { PeriodSelector, type Period } from "./components/PeriodSelector";
 
 const NAV_ITEMS = [
   { key: "/", icon: <DashboardOutlined />, label: <Link to="/">Dashboard</Link> },
@@ -28,6 +30,8 @@ const NAV_ITEMS = [
 function App() {
   const location = useLocation();
   const [addRecordOpen, setAddRecordOpen] = useState(false);
+  const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
+  const isDashboard = location.pathname === "/";
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -45,18 +49,24 @@ function App() {
             background: "#fff",
             borderBottom: "1px solid #f0f0f0",
             padding: "0 24px",
-            display: "flex",
+            display: "grid",
+            gridTemplateColumns: "1fr auto 1fr",
             alignItems: "center",
-            justifyContent: "flex-end",
           }}
         >
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddRecordOpen(true)}>
-            Record
-          </Button>
+          <div />
+          <div style={{ justifySelf: "center" }}>
+            {isDashboard && <PeriodSelector period={period} onChange={setPeriod} />}
+          </div>
+          <div style={{ justifySelf: "end" }}>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddRecordOpen(true)}>
+              Record
+            </Button>
+          </div>
         </Layout.Header>
         <Layout.Content style={{ margin: 24 }}>
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="/" element={<DashboardPage period={period} />} />
             <Route path="/accounts" element={<AccountsPage />} />
             <Route path="/records" element={<RecordsPage />} />
             <Route path="/installments" element={<InstallmentsPage />} />

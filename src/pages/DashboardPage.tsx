@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Col, Empty, Listy, Row, Spin, Statistic, Tag, Typography } from "antd";
 import { Line } from "@ant-design/plots";
@@ -9,9 +10,14 @@ import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
 import { LastRecordsCard } from "../components/LastRecordsCard";
 import { formatMoney } from "../components/Money";
+import { getPeriodRange, PeriodSelector, type Period } from "../components/PeriodSelector";
 
 export function DashboardPage() {
   const { selectedAccountId } = useAccounts();
+  const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
+  const periodRange = getPeriodRange(period);
+  const periodFrom = periodRange.from.format("YYYY-MM-DD");
+  const periodTo = periodRange.to.format("YYYY-MM-DD");
 
   const balanceQuery = useQuery({
     queryKey: ["dashboard", "balance", selectedAccountId],
@@ -53,9 +59,12 @@ export function DashboardPage() {
 
   return (
     <div>
-      <Typography.Title level={3} style={{ marginBottom: 16 }}>
-        Dashboard
-      </Typography.Title>
+      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          Dashboard
+        </Typography.Title>
+        <PeriodSelector period={period} onChange={setPeriod} />
+      </Row>
 
       <AccountsOverview />
 
@@ -91,10 +100,14 @@ export function DashboardPage() {
 
       <Row gutter={16} style={{ marginBottom: 24 }}>
         <Col span={8}>
-          <CashFlowCard accountId={selectedAccountId} />
+          <CashFlowCard accountId={selectedAccountId} dateFrom={periodFrom} dateTo={periodTo} />
         </Col>
         <Col span={16}>
-          <ExpensesStructureCard accountId={selectedAccountId} />
+          <ExpensesStructureCard
+            accountId={selectedAccountId}
+            dateFrom={periodFrom}
+            dateTo={periodTo}
+          />
         </Col>
       </Row>
 

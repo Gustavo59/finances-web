@@ -1,17 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, Progress, Skeleton, Typography } from "antd";
+import { Card, Progress, Skeleton } from "antd";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
 
-/** Income vs. expense for the current month, mirroring Wallet's Cash Flow
+/** Income vs. expense for the given period, mirroring Wallet's Cash Flow
  * widget: a headline number, then two bars sized relative to each other
  * (not to some external max) so they visually compare income against
  * expense the same way Wallet's does.
  */
-export function CashFlowCard({ accountId }: { accountId: string }) {
+export function CashFlowCard({
+  accountId,
+  dateFrom,
+  dateTo,
+}: {
+  accountId: string;
+  dateFrom: string;
+  dateTo: string;
+}) {
   const { data, isLoading } = useQuery({
-    queryKey: ["dashboard", "cash-flow", accountId],
-    queryFn: () => dashboardApi.cashFlow(accountId),
+    queryKey: ["dashboard", "cash-flow", accountId, dateFrom, dateTo],
+    queryFn: () => dashboardApi.cashFlow(accountId, dateFrom, dateTo),
   });
 
   const income = Number(data?.income ?? 0);
@@ -26,7 +34,6 @@ export function CashFlowCard({ accountId }: { accountId: string }) {
         <Skeleton active />
       ) : (
         <>
-          <Typography.Text type="secondary">Este mês</Typography.Text>
           <div style={{ fontSize: 24, fontWeight: "bold", marginBottom: 16 }}>
             {formatMoney(income - expense)}
           </div>

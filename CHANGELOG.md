@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard shows an accounts overview grid (one colored tile per account with its current balance) at the top, mirroring Wallet by BudgetBakers' home screen. Clicking a tile selects that account across the whole page.
 - Dashboard now also has Cash Flow (income vs. expense this month), Expenses Structure (spending by category, donut + legend), and Last Records widgets — closing the gap against Wallet's own dashboard, which had these but this app didn't.
 - "Add record" is now a button in the app header, reachable from every page — mirrors Wallet, where this isn't scoped to one page either. Includes its own account picker (defaulting to the currently selected account) since it can now be opened without a page-level account context driving it.
+- Dashboard has a real period navigator ("Este mês" with prev/next arrows, matching Wallet) instead of a static label — switch between weeks/months/years, jump directly to one via the popover's date picker, or step through with the arrows. Drives Cash Flow and Expenses Structure; Balance/Projection/Commitments stay anchored to "now" regardless of the period being browsed, same as before.
+- App-wide dayjs locale set to pt-br, so month names in the period navigator (and the projection chart's axis) render in Portuguese instead of English.
 
 ### Changed
 

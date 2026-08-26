@@ -10,10 +10,18 @@ import { formatMoney } from "./Money";
  * created), so the chart uses an identity color scale instead of an
  * auto-generated categorical palette.
  */
-export function ExpensesStructureCard({ accountId }: { accountId: string }) {
+export function ExpensesStructureCard({
+  accountId,
+  dateFrom,
+  dateTo,
+}: {
+  accountId: string;
+  dateFrom: string;
+  dateTo: string;
+}) {
   const { data, isLoading } = useQuery({
-    queryKey: ["dashboard", "expenses-by-category", accountId],
-    queryFn: () => dashboardApi.expensesByCategory(accountId),
+    queryKey: ["dashboard", "expenses-by-category", accountId, dateFrom, dateTo],
+    queryFn: () => dashboardApi.expensesByCategory(accountId, dateFrom, dateTo),
   });
 
   const items = data?.items ?? [];
@@ -24,7 +32,7 @@ export function ExpensesStructureCard({ accountId }: { accountId: string }) {
       {isLoading ? (
         <Skeleton active />
       ) : items.length === 0 ? (
-        <Empty description="Nenhum gasto categorizado este mês" />
+        <Empty description="Nenhum gasto categorizado nesse período" />
       ) : (
         <Row gutter={16} align="middle">
           <Col span={12}>

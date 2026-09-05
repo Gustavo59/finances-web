@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Col, Empty, Row, Skeleton } from "antd";
 import { Pie } from "@ant-design/plots";
@@ -9,15 +10,21 @@ import { formatMoney } from "./Money";
  * Each category already carries its own color (set when the category was
  * created), so the chart uses an identity color scale instead of an
  * auto-generated categorical palette.
+ *
+ * `style` sets the card's own height (matched against its "Saldo
+ * projetado" row sibling on the Dashboard) — the body scrolls internally
+ * rather than growing the card when there are many categories.
  */
 export function ExpensesStructureCard({
   accountId,
   dateFrom,
   dateTo,
+  style,
 }: {
   accountId: string;
   dateFrom: string;
   dateTo: string;
+  style?: CSSProperties;
 }) {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "expenses-by-category", accountId, dateFrom, dateTo],
@@ -28,7 +35,12 @@ export function ExpensesStructureCard({
   const chartData = items.map((item) => ({ ...item, total: Number(item.total) }));
 
   return (
-    <Card title="Expenses Structure">
+    <Card
+      title="Expenses Structure"
+      size="small"
+      style={{ display: "flex", flexDirection: "column", ...style }}
+      styles={{ body: { flex: 1, overflowY: "auto", minHeight: 0 } }}
+    >
       {isLoading ? (
         <Skeleton active />
       ) : items.length === 0 ? (
@@ -42,7 +54,7 @@ export function ExpensesStructureCard({
               colorField="color"
               scale={{ color: { type: "identity" } }}
               innerRadius={0.6}
-              height={200}
+              height={150}
               legend={false}
               tooltip={{
                 items: [{ field: "name" }, { field: "total", valueFormatter: formatMoney }],

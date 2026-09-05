@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Listy, Skeleton, Tag } from "antd";
 import dayjs from "dayjs";
@@ -8,8 +9,18 @@ import { Money } from "./Money";
 /** The 5 most recent transactions for the selected account, mirroring
  * Wallet's Last Records widget — recent activity visible right on the
  * Dashboard, not just on the separate Transações page.
+ *
+ * `style` sets the card's own height (matched against its Cash Flow /
+ * Compromissos futuros row siblings on the Dashboard) — the body scrolls
+ * internally rather than growing the card.
  */
-export function LastTransactionsCard({ accountId }: { accountId: string }) {
+export function LastTransactionsCard({
+  accountId,
+  style,
+}: {
+  accountId: string;
+  style?: CSSProperties;
+}) {
   const { data: transactions, isLoading } = useQuery({
     queryKey: ["transactions", accountId, "recent"],
     queryFn: () => transactionsApi.list({ account_id: accountId, limit: 5 }),
@@ -17,7 +28,12 @@ export function LastTransactionsCard({ accountId }: { accountId: string }) {
   const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
 
   return (
-    <Card title="Últimas transações">
+    <Card
+      title="Últimas transações"
+      size="small"
+      style={{ display: "flex", flexDirection: "column", ...style }}
+      styles={{ body: { flex: 1, overflowY: "auto", minHeight: 0 } }}
+    >
       {isLoading ? (
         <Skeleton active />
       ) : !transactions || transactions.length === 0 ? (
@@ -34,7 +50,7 @@ export function LastTransactionsCard({ accountId }: { accountId: string }) {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  padding: "8px 0",
+                  padding: "6px 0",
                   borderBottom: "1px solid #f0f0f0",
                 }}
               >

@@ -63,6 +63,8 @@ function App() {
             background: "#fff",
             borderBottom: "1px solid #f0f0f0",
             padding: "0 24px",
+            height: 44,
+            lineHeight: "44px",
             display: "grid",
             gridTemplateColumns: "1fr auto 1fr",
             alignItems: "center",
@@ -82,7 +84,7 @@ function App() {
             </Button>
           </div>
         </Layout.Header>
-        <Layout.Content style={{ margin: 24 }}>
+        <Layout.Content style={{ margin: "8px 24px" }}>
           <Routes>
             <Route path="/" element={<DashboardPage period={period} />} />
             <Route path="/accounts" element={<AccountsPage />} />

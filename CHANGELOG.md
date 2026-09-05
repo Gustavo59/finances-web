@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard no longer needs the page to scroll to see everything: Cash Flow, Últimas transações, and Compromissos futuros now share one row at equal height (previously Cash Flow/Expenses Structure and Saldo projetado/Compromissos futuros were paired instead, with mismatched heights pushing Últimas transações off the bottom); Expenses Structure and Saldo projetado share the row below, also equal height. Each card's own content now scrolls internally instead of growing the card past its row's height. Trimmed header height, content margins, and several font sizes so the whole thing fits one screen without needing any of that room back.
+
 ## [0.3.0] - 2026-08-26
 
 ### Added

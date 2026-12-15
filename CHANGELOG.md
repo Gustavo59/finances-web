@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Added
 
 - "Contas recorrentes" page: bills (rent, subscriptions) and recurring income with amount, day of the month, account, category and first/last month; each one is launched as a transaction on its day by the API (finances-api 0.6.0). The first month defaults to this one when the day is still ahead, the next one otherwise, and the form warns when saving will launch occurrences already due. Shows the next date and the monthly total.

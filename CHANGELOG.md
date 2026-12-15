@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
 ### Added
 
 - Monthly budgets ("verbas") on the Contas page, now "Contas e verbas": each account can get a monthly amount that lands on the 1st of every month, changed from a chosen month on (earlier months keep theirs), with its history in the edit modal. Each row shows the balance, the balance with debt (saldo com devedor: minus every future expense) and the month each gets back to positive.

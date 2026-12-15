@@ -19,13 +19,15 @@ import {
 import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
+import { transfersApi } from "../api/transfers";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import { AddTransactionModal } from "../components/AddTransactionModal";
+import { TransferModal } from "../components/TransferModal";
 import { Money } from "../components/Money";
 import { type Period, getPeriodRange } from "../components/PeriodSelector";
-import type { Transaction, TransactionDirection } from "../api/types";
+import type { Transaction, TransactionDirection, Transfer } from "../api/types";
 
 /** A category filter option is either "the whole category" (`cat:<id>`) or
  * one specific subcategory (`sub:<id>`). Since a transaction's category_id
@@ -79,6 +81,12 @@ export function TransactionsPage({ period }: { period: Period }) {
   const [sortBy, setSortBy] = useState<SortOption>("date_desc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null);
+  const { data: transfers = [] } = useQuery({
+    queryKey: ["transfers"],
+    queryFn: transfersApi.list,
+  });
+  const transferById = useMemo(() => new Map(transfers.map((t) => [t.id, t])), [transfers]);
 
   const { from, to } = getPeriodRange(period);
   const dateFrom = from.format("YYYY-MM-DD");
@@ -203,7 +211,7 @@ export function TransactionsPage({ period }: { period: Period }) {
 
   const totalNet = filteredTransactions.reduce((sum, t) => sum + signedAmount(t), 0);
   const selectableIds = filteredTransactions
-    .filter((t) => !t.installment_purchase_id)
+    .filter((t) => !t.installment_purchase_id && !t.transfer_id)
     .map((t) => t.id);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
 
@@ -250,13 +258,23 @@ export function TransactionsPage({ period }: { period: Period }) {
         : subcategory.name
       : category?.name;
     const account = accountById.get(transaction.account_id);
-    const editable = !transaction.installment_purchase_id;
+    const transfer = transaction.transfer_id
+      ? transferById.get(transaction.transfer_id)
+      : undefined;
+    const editable = !transaction.installment_purchase_id && !transaction.transfer_id;
+    const otherAccount = transfer
+      ? accountById.get(
+          transaction.direction === "expense" ? transfer.to_account_id : transfer.from_account_id,
+        )
+      : undefined;
     return (
       <div
         key={transaction.id}
         className="list-row"
-        style={{ cursor: editable ? "pointer" : "default" }}
-        onClick={() => editable && setEditingTransaction(transaction)}
+        style={{ cursor: editable || transfer ? "pointer" : "default" }}
+        onClick={() =>
+          editable ? setEditingTransaction(transaction) : transfer && setEditingTransfer(transfer)
+        }
       >
         <Checkbox
           checked={selectedIds.has(transaction.id)}
@@ -267,7 +285,16 @@ export function TransactionsPage({ period }: { period: Period }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {account && <Tag color={account.color}>{account.name}</Tag>}
-            {category ? <Tag color={category.color}>{categoryLabel}</Tag> : "—"}
+            {transaction.transfer_id ? (
+              <Tag color="purple">
+                {transaction.direction === "expense" ? "Transferência para " : "Transferência de "}
+                {otherAccount?.name ?? "outra conta"}
+              </Tag>
+            ) : category ? (
+              <Tag color={category.color}>{categoryLabel}</Tag>
+            ) : (
+              "—"
+            )}
             {transaction.installment_number && (
               <Tag color="blue">{transaction.installment_number}ª</Tag>
             )}
@@ -459,6 +486,11 @@ export function TransactionsPage({ period }: { period: Period }) {
         open={!!editingTransaction}
         transaction={editingTransaction}
         onClose={() => setEditingTransaction(null)}
+      />
+      <TransferModal
+        open={editingTransfer !== null}
+        transfer={editingTransfer}
+        onClose={() => setEditingTransfer(null)}
       />
     </div>
   );

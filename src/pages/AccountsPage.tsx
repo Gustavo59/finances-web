@@ -24,6 +24,7 @@ import { useAccounts } from "../context/AccountContext";
 import { ColorDot } from "../components/ColorDot";
 import { Money, formatMoney } from "../components/Money";
 import { RecoveryTag } from "../components/BudgetBits";
+import { TransferModal, type TransferDefaults } from "../components/TransferModal";
 import { allocationFor, formatMonth } from "../utils/budgets";
 import { pickRandomAccountColor } from "../utils/colors";
 import type { Account } from "../api/types";
@@ -42,6 +43,7 @@ export function AccountsPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [form] = Form.useForm<AccountFormValues>();
+  const [cover, setCover] = useState<TransferDefaults | null>(null);
 
   const overviewQuery = useQuery({
     queryKey: ["dashboard", "budgets"],
@@ -168,6 +170,16 @@ export function AccountsPage() {
                     </div>
                   </div>
                 )}
+                {budget && Number(budget.balance) < 0 && (
+                  <Button
+                    type="text"
+                    onClick={() =>
+                      setCover({ to_account_id: account.id, amount: -Number(budget.balance) })
+                    }
+                  >
+                    Cobrir
+                  </Button>
+                )}
                 <Button type="text" onClick={() => open(account)}>
                   Editar
                 </Button>
@@ -185,6 +197,12 @@ export function AccountsPage() {
           })}
         </Space>
       )}
+
+      <TransferModal
+        open={cover !== null}
+        defaults={cover ?? undefined}
+        onClose={() => setCover(null)}
+      />
 
       <Modal
         title={editing === "new" ? "Nova conta" : "Editar conta"}

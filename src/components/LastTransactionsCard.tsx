@@ -63,6 +63,7 @@ export function LastTransactionsCard({
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     {category && <Tag color={category.color}>{category.name}</Tag>}
+                    {transaction.transfer_id && <Tag color="purple">Transferência</Tag>}
                     {transaction.installment_number && (
                       <Tag color="blue">{transaction.installment_number}ª</Tag>
                     )}

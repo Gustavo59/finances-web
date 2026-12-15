@@ -42,6 +42,8 @@ export interface Transaction {
   note: string | null;
   installment_purchase_id: string | null;
   installment_number: number | null;
+  /** Set on both legs of a transfer between accounts (edit/delete via /transfers). */
+  transfer_id: string | null;
 }
 
 export interface TransactionInput {
@@ -177,3 +179,16 @@ export interface BudgetsOverview {
   unallocated: string | null;
   budgets: Budget[];
 }
+
+/** Money moved between accounts (budgets): an expense on the source and an income on the destination. */
+export interface Transfer {
+  id: string;
+  from_account_id: string;
+  to_account_id: string;
+  amount: string;
+  date: string;
+  note: string | null;
+  transactions: Transaction[];
+}
+
+export type TransferInput = Omit<Transfer, "id" | "transactions">;

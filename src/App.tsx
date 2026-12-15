@@ -5,6 +5,7 @@ import {
   CreditCardOutlined,
   DashboardOutlined,
   PlusOutlined,
+  SwapOutlined,
   TagsOutlined,
   UnorderedListOutlined,
   UploadOutlined,
@@ -18,6 +19,7 @@ import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { ImportInvoicePage } from "./pages/ImportInvoicePage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { AddTransactionModal } from "./components/AddTransactionModal";
+import { TransferModal } from "./components/TransferModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
 
 const NAV_ITEMS = [
@@ -44,6 +46,7 @@ const NAV_ITEMS = [
 function App() {
   const location = useLocation();
   const [addTransactionOpen, setAddTransactionOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
   const showPeriodSelector = location.pathname === "/" || location.pathname === "/transactions";
 
@@ -74,7 +77,10 @@ function App() {
           <div style={{ justifySelf: "center" }}>
             {showPeriodSelector && <PeriodSelector period={period} onChange={setPeriod} />}
           </div>
-          <div style={{ justifySelf: "end" }}>
+          <div style={{ justifySelf: "end", display: "flex", gap: 8 }}>
+            <Button icon={<SwapOutlined />} onClick={() => setTransferOpen(true)}>
+              Transferir
+            </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -96,6 +102,7 @@ function App() {
         </Layout.Content>
       </Layout>
       <AddTransactionModal open={addTransactionOpen} onClose={() => setAddTransactionOpen(false)} />
+      <TransferModal open={transferOpen} onClose={() => setTransferOpen(false)} />
     </Layout>
   );
 }

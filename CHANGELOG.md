@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Transfers between budgets: "Transferir" in the header, and "Cobrir" on any negative account in Contas e verbas (prefills the destination and exactly what it owes). In Transações both legs show as "Transferência para/de …"; clicking one edits the transfer (amount, date, note) or deletes it. Transfers don't count as income or spending on the dashboard (finances-api 0.5.0).
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

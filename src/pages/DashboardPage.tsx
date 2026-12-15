@@ -4,6 +4,7 @@ import { Line } from "@ant-design/plots";
 import dayjs from "dayjs";
 import { budgetsApi } from "../api/budgets";
 import { dashboardApi } from "../api/dashboard";
+import { recurrencesApi } from "../api/recurrences";
 import { RecoveryTag } from "../components/BudgetBits";
 import { useAccounts } from "../context/AccountContext";
 import { AccountsOverview } from "../components/AccountsOverview";
@@ -36,6 +37,35 @@ export function DashboardPage({ period }: { period: Period }) {
     queryFn: () => dashboardApi.commitments(selectedAccountId!),
     enabled: !!selectedAccountId,
   });
+
+  // This month's recurring bills not launched yet are committed too (the
+  // API counts them); they only exist as recurrences, so list them from there.
+  const recurrencesQuery = useQuery({ queryKey: ["recurrences"], queryFn: recurrencesApi.list });
+  const monthEnd = dayjs().endOf("month").format("YYYY-MM-DD");
+  const commitments = [
+    ...(commitmentsQuery.data?.items ?? []).map((t) => ({
+      id: t.id,
+      note: t.note,
+      date: t.date,
+      amount: t.amount,
+      recurring: false,
+    })),
+    ...(recurrencesQuery.data ?? [])
+      .filter(
+        (r) =>
+          r.account_id === selectedAccountId &&
+          r.direction === "expense" &&
+          r.next_date &&
+          r.next_date <= monthEnd,
+      )
+      .map((r) => ({
+        id: `rec-${r.id}`,
+        note: r.description,
+        date: r.next_date!,
+        amount: r.amount,
+        recurring: true,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
 
   if (!selectedAccountId) {
     return (
@@ -115,6 +145,13 @@ export function DashboardPage({ period }: { period: Period }) {
               {budget && Number(budget.monthly_amount) > 0
                 ? `Verba de ${formatMoney(budget.monthly_amount)}/mês`
                 : "Sem verba mensal"}
+              {budget && Number(budget.recurring_monthly) !== 0 && (
+                <>
+                  {" · "}
+                  {Number(budget.recurring_monthly) < 0 ? "contas fixas " : "receitas fixas "}
+                  {formatMoney(Math.abs(Number(budget.recurring_monthly)))}/mês
+                </>
+              )}
             </div>
             {budget &&
             budget.recovery.status === "positive" &&
@@ -153,11 +190,11 @@ export function DashboardPage({ period }: { period: Period }) {
           >
             {commitmentsQuery.isLoading ? (
               <Spin />
-            ) : (commitmentsQuery.data?.items.length ?? 0) === 0 ? (
+            ) : commitments.length === 0 ? (
               <Empty description="Nenhum compromisso futuro" />
             ) : (
               <Listy
-                items={commitmentsQuery.data!.items}
+                items={commitments}
                 rowKey="id"
                 itemRender={(item) => (
                   <Row
@@ -166,7 +203,9 @@ export function DashboardPage({ period }: { period: Period }) {
                     style={{ padding: "6px 0", borderBottom: "1px solid #f0f0f0" }}
                   >
                     <div>
-                      <div>{item.note}</div>
+                      <div>
+                        {item.note} {item.recurring && <Tag color="cyan">Recorrente</Tag>}
+                      </div>
                       <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>
                         {dayjs(item.date).format("DD/MM/YYYY")}
                       </div>

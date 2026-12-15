@@ -298,6 +298,7 @@ export function TransactionsPage({ period }: { period: Period }) {
             {transaction.installment_number && (
               <Tag color="blue">{transaction.installment_number}ª</Tag>
             )}
+            {transaction.recurrence_id && <Tag color="cyan">Recorrente</Tag>}
           </div>
           {transaction.note && (
             <div

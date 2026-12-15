@@ -1,0 +1,349 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  Button,
+  DatePicker,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Spin,
+  Tag,
+  Typography,
+} from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import dayjs, { type Dayjs } from "dayjs";
+import { categoriesApi } from "../api/categories";
+import { recurrencesApi } from "../api/recurrences";
+import { subcategoriesApi } from "../api/subcategories";
+import type { Recurrence, TransactionDirection } from "../api/types";
+import { useAccounts } from "../context/AccountContext";
+import { Money, formatMoney } from "../components/Money";
+import { formatMonth } from "../utils/budgets";
+
+interface RecurrenceFormValues {
+  direction: TransactionDirection;
+  description: string;
+  amount: number;
+  account_id: string;
+  day_of_month: number;
+  category_id?: string;
+  subcategory_id?: string;
+  start_month: Dayjs;
+  end_month?: Dayjs | null;
+}
+
+/** First month a new recurrence should start: this one if its day is still ahead, else the next. */
+function defaultStart(day: number): Dayjs {
+  const today = dayjs();
+  const month = today.startOf("month");
+  return Math.min(day, month.daysInMonth()) > today.date() ? month : month.add(1, "month");
+}
+
+/** Recurring bills (rent, subscriptions) and income: each launches itself as a
+ * transaction on its day; the ones still ahead count in the budgets. */
+export function RecurringPage() {
+  const { accounts } = useAccounts();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<Recurrence | "new" | null>(null);
+  const [form] = Form.useForm<RecurrenceFormValues>();
+
+  const { data: recurrences = [], isLoading } = useQuery({
+    queryKey: ["recurrences"],
+    queryFn: recurrencesApi.list,
+  });
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: categoriesApi.list,
+  });
+  const { data: subcategories = [] } = useQuery({
+    queryKey: ["subcategories"],
+    queryFn: () => subcategoriesApi.list(),
+  });
+  const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const subcategoryById = useMemo(
+    () => new Map(subcategories.map((s) => [s.id, s])),
+    [subcategories],
+  );
+
+  const refresh = () => {
+    // Saving can launch occurrences already due, and changes every budget.
+    queryClient.invalidateQueries({ queryKey: ["recurrences"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  };
+
+  const open = (rec: Recurrence | "new") => {
+    form.resetFields();
+    if (rec === "new") {
+      form.setFieldsValue({
+        direction: "expense",
+        day_of_month: 10,
+        start_month: defaultStart(10),
+        account_id: accounts[0]?.id,
+      });
+    } else {
+      form.setFieldsValue({
+        direction: rec.direction,
+        description: rec.description,
+        amount: Number(rec.amount),
+        account_id: rec.account_id,
+        day_of_month: rec.day_of_month,
+        category_id: rec.category_id ?? undefined,
+        subcategory_id: rec.subcategory_id ?? undefined,
+        start_month: dayjs(rec.start_month),
+        end_month: rec.end_month ? dayjs(rec.end_month) : null,
+      });
+    }
+    setEditing(rec);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: (values: RecurrenceFormValues) => {
+      const body = {
+        direction: values.direction,
+        description: values.description.trim(),
+        amount: values.amount.toFixed(2),
+        day_of_month: values.day_of_month,
+        category_id: values.category_id ?? null,
+        subcategory_id: values.subcategory_id ?? null,
+        start_month: values.start_month.startOf("month").format("YYYY-MM-DD"),
+        end_month: values.end_month ? values.end_month.startOf("month").format("YYYY-MM-DD") : null,
+      };
+      return editing === "new"
+        ? recurrencesApi.create({ ...body, account_id: values.account_id })
+        : recurrencesApi.update(editing!.id, body);
+    },
+    onSuccess: () => {
+      refresh();
+      setEditing(null);
+    },
+  });
+  const removeMutation = useMutation({ mutationFn: recurrencesApi.remove, onSuccess: refresh });
+
+  const categoryId = Form.useWatch("category_id", form);
+  const startMonth = Form.useWatch("start_month", form);
+  const day = Form.useWatch("day_of_month", form);
+  const launchesNow =
+    editing === "new" &&
+    startMonth &&
+    day &&
+    startMonth
+      .startOf("month")
+      .date(Math.min(day, startMonth.daysInMonth()))
+      .isBefore(dayjs().add(1, "day"), "day");
+
+  const active = recurrences.filter((r) => r.next_date !== null);
+  const monthlyBills = active
+    .filter((r) => r.direction === "expense")
+    .reduce((sum, r) => sum + Number(r.amount), 0);
+  const monthlyIncome = active
+    .filter((r) => r.direction === "income")
+    .reduce((sum, r) => sum + Number(r.amount), 0);
+
+  return (
+    <div>
+      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          Contas recorrentes
+        </Typography.Title>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => open("new")}
+          disabled={accounts.length === 0}
+        >
+          Nova recorrência
+        </Button>
+      </Row>
+      <Typography.Paragraph type="secondary">
+        Cada uma é lançada sozinha como transação no dia dela. As ainda não lançadas deste mês
+        entram no saldo com devedor; as dos meses seguintes, na projeção.
+        {active.length > 0 && (
+          <>
+            {" "}
+            Por mês: <b>{formatMoney(monthlyBills)}</b> em contas
+            {monthlyIncome > 0 && (
+              <>
+                {" "}
+                e <b>{formatMoney(monthlyIncome)}</b> em receitas
+              </>
+            )}
+            .
+          </>
+        )}
+      </Typography.Paragraph>
+
+      {isLoading ? (
+        <Spin />
+      ) : recurrences.length === 0 ? (
+        <Empty description="Nenhuma conta recorrente ainda" />
+      ) : (
+        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+          {recurrences.map((r) => {
+            const account = accountById.get(r.account_id);
+            const category = r.category_id ? categoryById.get(r.category_id) : undefined;
+            const sub = r.subcategory_id ? subcategoryById.get(r.subcategory_id) : undefined;
+            return (
+              <div
+                key={r.id}
+                className="list-row"
+                style={{ cursor: "pointer" }}
+                onClick={() => open(r)}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 500 }}>{r.description}</div>
+                  <Space size={4} wrap style={{ marginTop: 2 }}>
+                    {account && <Tag color={account.color}>{account.name}</Tag>}
+                    {category && (
+                      <Tag color={category.color}>
+                        {sub ? `${category.name} › ${sub.name}` : category.name}
+                      </Tag>
+                    )}
+                    <Tag>
+                      dia {r.day_of_month} · desde {formatMonth(r.start_month)}
+                      {r.end_month ? ` até ${formatMonth(r.end_month)}` : ""}
+                    </Tag>
+                    {r.next_date ? (
+                      <Tag color="blue">próximo: {dayjs(r.next_date).format("DD/MM/YYYY")}</Tag>
+                    ) : (
+                      <Tag>encerrada</Tag>
+                    )}
+                  </Space>
+                </div>
+                <Money value={r.direction === "expense" ? `-${r.amount}` : r.amount} colorize />
+                <Popconfirm
+                  title="Excluir recorrência?"
+                  description="Para de lançar. As transações já lançadas continuam."
+                  onConfirm={(e) => {
+                    e?.stopPropagation();
+                    removeMutation.mutate(r.id);
+                  }}
+                  onCancel={(e) => e?.stopPropagation()}
+                >
+                  <Button danger type="text" onClick={(e) => e.stopPropagation()}>
+                    Excluir
+                  </Button>
+                </Popconfirm>
+              </div>
+            );
+          })}
+        </Space>
+      )}
+
+      <Modal
+        title={editing === "new" ? "Nova recorrência" : "Editar recorrência"}
+        open={editing !== null}
+        onCancel={() => setEditing(null)}
+        onOk={() => form.submit()}
+        confirmLoading={saveMutation.isPending}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(values) => saveMutation.mutate(values)}
+          onValuesChange={(changed) => {
+            if ("category_id" in changed && !("subcategory_id" in changed))
+              form.setFieldValue("subcategory_id", undefined);
+            if ("day_of_month" in changed && editing === "new" && changed.day_of_month) {
+              form.setFieldValue("start_month", defaultStart(changed.day_of_month));
+            }
+          }}
+        >
+          <Form.Item name="direction">
+            <Segmented<TransactionDirection>
+              block
+              options={[
+                { label: "Conta (gasto)", value: "expense" },
+                { label: "Receita", value: "income" },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name="description"
+            label="Descrição"
+            rules={[{ required: true, whitespace: true }]}
+          >
+            <Input placeholder="Ex: Aluguel, Netflix" />
+          </Form.Item>
+          <Space size={12} align="start">
+            <Form.Item name="amount" label="Valor" rules={[{ required: true }]}>
+              <InputNumber<number>
+                min={0.01}
+                step={10}
+                precision={2}
+                prefix="R$"
+                decimalSeparator=","
+                style={{ width: 160 }}
+              />
+            </Form.Item>
+            <Form.Item
+              name="day_of_month"
+              label="Dia do mês"
+              rules={[{ required: true }]}
+              tooltip="Dia 31 cai no último dia dos meses mais curtos."
+            >
+              <InputNumber min={1} max={31} style={{ width: 100 }} />
+            </Form.Item>
+          </Space>
+          <Form.Item name="account_id" label="Verba" rules={[{ required: true }]}>
+            <Select
+              disabled={editing !== "new"}
+              options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+            />
+          </Form.Item>
+          <Space size={12} align="start" style={{ width: "100%" }}>
+            <Form.Item name="category_id" label="Categoria">
+              <Select
+                allowClear
+                placeholder="Nenhuma"
+                style={{ width: 200 }}
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
+            </Form.Item>
+            <Form.Item name="subcategory_id" label="Subcategoria">
+              <Select
+                allowClear
+                disabled={!categoryId}
+                placeholder="Nenhuma"
+                style={{ width: 200 }}
+                options={subcategories
+                  .filter((s) => s.category_id === categoryId)
+                  .map((s) => ({ value: s.id, label: s.name }))}
+              />
+            </Form.Item>
+          </Space>
+          <Space size={12} align="start">
+            <Form.Item name="start_month" label="Primeiro mês" rules={[{ required: true }]}>
+              <DatePicker picker="month" format="MMM/YYYY" allowClear={false} />
+            </Form.Item>
+            <Form.Item name="end_month" label="Último mês (opcional)">
+              <DatePicker picker="month" format="MMM/YYYY" placeholder="Sem fim" />
+            </Form.Item>
+          </Space>
+          {launchesNow && (
+            <Alert
+              type="info"
+              showIcon
+              message="O dia do primeiro mês já chegou: essa ocorrência (e as de meses anteriores) é lançada ao salvar."
+            />
+          )}
+          {editing !== "new" && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Mudanças valem para as próximas ocorrências; as já lançadas continuam como estão
+              (edite-as em Transações).
+            </Typography.Text>
+          )}
+        </Form>
+      </Modal>
+    </div>
+  );
+}

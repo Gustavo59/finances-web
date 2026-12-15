@@ -44,6 +44,8 @@ export interface Transaction {
   installment_number: number | null;
   /** Set on both legs of a transfer between accounts (edit/delete via /transfers). */
   transfer_id: string | null;
+  /** Launched by a recurring bill/income (still a plain, editable transaction). */
+  recurrence_id: string | null;
 }
 
 export interface TransactionInput {
@@ -169,6 +171,8 @@ export interface Budget {
   committed: string;
   /** Saldo com devedor: balance minus every future expense. */
   balance_with_debt: string;
+  /** Net of the recurring bills/income active this month (negative: bills). */
+  recurring_monthly: string;
   recovery: Recovery;
   recovery_with_debt: Recovery;
 }
@@ -192,3 +196,21 @@ export interface Transfer {
 }
 
 export type TransferInput = Omit<Transfer, "id" | "transactions">;
+
+/** A bill (or income) launched as a transaction on `day_of_month` of every month, start..end (YYYY-MM-01). */
+export interface Recurrence {
+  id: string;
+  account_id: string;
+  category_id: string | null;
+  subcategory_id: string | null;
+  direction: TransactionDirection;
+  description: string;
+  amount: string;
+  day_of_month: number;
+  start_month: string;
+  end_month: string | null;
+  launched_through: string | null;
+  next_date: string | null;
+}
+
+export type RecurrenceInput = Omit<Recurrence, "id" | "launched_through" | "next_date">;

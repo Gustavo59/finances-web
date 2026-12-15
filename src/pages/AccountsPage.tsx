@@ -146,6 +146,9 @@ export function AccountsPage() {
                     {budget && Number(budget.monthly_amount) > 0
                       ? `Verba de ${formatMoney(budget.monthly_amount)}/mês`
                       : "Sem verba mensal"}
+                    {budget &&
+                      Number(budget.recurring_monthly) < 0 &&
+                      ` · contas fixas ${formatMoney(-Number(budget.recurring_monthly))}/mês`}
                   </div>
                   {budget && (
                     <Space size={4} wrap style={{ marginTop: 4 }}>

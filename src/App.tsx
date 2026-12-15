@@ -5,6 +5,7 @@ import {
   CreditCardOutlined,
   DashboardOutlined,
   PlusOutlined,
+  RetweetOutlined,
   SwapOutlined,
   TagsOutlined,
   UnorderedListOutlined,
@@ -18,6 +19,7 @@ import { TransactionsPage } from "./pages/TransactionsPage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { ImportInvoicePage } from "./pages/ImportInvoicePage";
 import { CategoriesPage } from "./pages/CategoriesPage";
+import { RecurringPage } from "./pages/RecurringPage";
 import { AddTransactionModal } from "./components/AddTransactionModal";
 import { TransferModal } from "./components/TransferModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
@@ -34,6 +36,11 @@ const NAV_ITEMS = [
     key: "/installments",
     icon: <CreditCardOutlined />,
     label: <Link to="/installments">Parcelamentos</Link>,
+  },
+  {
+    key: "/recurring",
+    icon: <RetweetOutlined />,
+    label: <Link to="/recurring">Contas recorrentes</Link>,
   },
   {
     key: "/import-invoice",
@@ -98,6 +105,7 @@ function App() {
             <Route path="/installments" element={<InstallmentsPage />} />
             <Route path="/import-invoice" element={<ImportInvoicePage />} />
             <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/recurring" element={<RecurringPage />} />
           </Routes>
         </Layout.Content>
       </Layout>

@@ -20,6 +20,7 @@ import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { transfersApi } from "../api/transfers";
+import { goalsApi } from "../api/goals";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
@@ -86,6 +87,8 @@ export function TransactionsPage({ period }: { period: Period }) {
     queryKey: ["transfers"],
     queryFn: transfersApi.list,
   });
+  const { data: goals = [] } = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list });
+  const goalById = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals]);
   const transferById = useMemo(() => new Map(transfers.map((t) => [t.id, t])), [transfers]);
 
   const { from, to } = getPeriodRange(period);
@@ -299,6 +302,9 @@ export function TransactionsPage({ period }: { period: Period }) {
               <Tag color="blue">{transaction.installment_number}ª</Tag>
             )}
             {transaction.recurrence_id && <Tag color="cyan">Recorrente</Tag>}
+            {transaction.goal_id && (
+              <Tag color="gold">🎯 {goalById.get(transaction.goal_id)?.name ?? "Meta"}</Tag>
+            )}
           </div>
           {transaction.note && (
             <div

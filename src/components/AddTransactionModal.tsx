@@ -5,6 +5,7 @@ import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { installmentsApi } from "../api/installments";
 import { categoriesApi } from "../api/categories";
+import { goalsApi } from "../api/goals";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import type { Transaction, TransactionDirection, TransactionInput } from "../api/types";
@@ -42,6 +43,9 @@ export function AddTransactionModal({
     queryKey: ["subcategories"],
     queryFn: () => subcategoriesApi.list(),
   });
+  const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list });
+  const accountId: string | undefined = Form.useWatch("account_id", form);
+  const accountGoals = (goalsQuery.data ?? []).filter((g) => g.account_id === accountId);
   const categoryId = Form.useWatch("category_id", form);
   const direction: TransactionDirection | undefined = Form.useWatch("direction", form);
   const installment: boolean = Form.useWatch("installment", form) ?? false;
@@ -80,6 +84,7 @@ export function AddTransactionModal({
         date: dayjs(transaction.date),
         category_id: transaction.category_id ?? undefined,
         subcategory_id: transaction.subcategory_id ?? undefined,
+        goal_id: transaction.goal_id ?? undefined,
         note: transaction.note ?? undefined,
       });
     } else {
@@ -111,6 +116,8 @@ export function AddTransactionModal({
           if ("category_id" in changed && !("subcategory_id" in changed)) {
             form.setFieldValue("subcategory_id", undefined);
           }
+          // A goal belongs to one account.
+          if ("account_id" in changed) form.setFieldValue("goal_id", undefined);
           if ("direction" in changed && changed.direction !== "expense") {
             form.setFieldValue("installment", false);
           }
@@ -121,6 +128,7 @@ export function AddTransactionModal({
               account_id: values.account_id,
               category_id: values.category_id,
               subcategory_id: values.subcategory_id,
+              goal_id: values.goal_id ?? null,
               description: values.note,
               total_amount: String(values.amount),
               installment_count: values.installment_count,
@@ -133,6 +141,7 @@ export function AddTransactionModal({
             ...values,
             date: values.date.format("YYYY-MM-DD"),
             amount: String(values.amount),
+            goal_id: values.goal_id ?? null,
           });
         }}
       >
@@ -195,6 +204,22 @@ export function AddTransactionModal({
             options={subcategoryOptions}
           />
         </Form.Item>
+        {accountGoals.length > 0 && (
+          <Form.Item
+            name="goal_id"
+            label="Meta (opcional)"
+            tooltip="O valor entra ou sai só desta meta; sem meta, ele é dividido entre as metas da conta pelas porcentagens."
+          >
+            <Select
+              allowClear
+              placeholder="Nenhuma (dividido entre as metas)"
+              options={accountGoals.map((g) => ({
+                value: g.id,
+                label: `${g.icon ? `${g.icon} ` : ""}${g.name}`,
+              }))}
+            />
+          </Form.Item>
+        )}
         <Form.Item
           name="note"
           label={installment ? "Descrição" : "Nota"}

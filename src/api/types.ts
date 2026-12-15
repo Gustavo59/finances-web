@@ -46,12 +46,15 @@ export interface Transaction {
   transfer_id: string | null;
   /** Launched by a recurring bill/income (still a plain, editable transaction). */
   recurrence_id: string | null;
+  /** Tagged with a goal of its account: the flow belongs to that goal alone. */
+  goal_id: string | null;
 }
 
 export interface TransactionInput {
   account_id: string;
   category_id?: string | null;
   subcategory_id?: string | null;
+  goal_id?: string | null;
   direction: TransactionDirection;
   amount: string;
   date: string;
@@ -75,6 +78,7 @@ export interface InstallmentPurchaseInput {
   account_id: string;
   category_id?: string | null;
   subcategory_id?: string | null;
+  goal_id?: string | null;
   description: string;
   total_amount: string;
   installment_count: number;
@@ -214,3 +218,37 @@ export interface Recurrence {
 }
 
 export type RecurrenceInput = Omit<Recurrence, "id" | "launched_through" | "next_date">;
+
+/** A savings goal inside an account: `share_percent` of it plus what is tagged with it. */
+export interface Goal {
+  id: string;
+  account_id: string;
+  name: string;
+  icon: string | null;
+  target_amount: string;
+  target_date: string | null;
+  share_percent: string;
+}
+
+export type GoalInput = Omit<Goal, "id">;
+
+export interface GoalProgress {
+  goal_id: string;
+  saved: string;
+  /** 0..1 (and past 1 once reached). */
+  progress: string;
+  forecast: "reached" | "reaches" | "never";
+  forecast_month: string | null;
+  monthly_pace: string;
+  /** With a target date: the monthly amount needed to get there. */
+  required_monthly: string | null;
+  on_track: boolean | null;
+}
+
+export interface AccountGoals {
+  account_id: string;
+  balance: string;
+  free_share: string;
+  free_amount: string;
+  goals: GoalProgress[];
+}

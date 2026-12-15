@@ -23,7 +23,13 @@ export function LastTransactionsCard({
 }) {
   const { data: transactions, isLoading } = useQuery({
     queryKey: ["transactions", accountId, "recent"],
-    queryFn: () => transactionsApi.list({ account_id: accountId, limit: 5 }),
+    // Up to today: future installments belong in "Compromissos futuros", not here.
+    queryFn: () =>
+      transactionsApi.list({
+        account_id: accountId,
+        date_to: dayjs().format("YYYY-MM-DD"),
+        limit: 5,
+      }),
   });
   const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
 

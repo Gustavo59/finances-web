@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
 ### Added
 
 - "Metas" page: goals inside an account, each with an icon, target amount, optional target date and a share of the account (the form shows what other goals already take and refuses going past 100%). Per goal: saved amount and progress bar, when it reaches the target at the current pace, the monthly pace and, with a target date, how much it needs per month and whether it's on track; per account, the free part (finances-api 0.7.0).

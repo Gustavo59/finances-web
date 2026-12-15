@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, Col, Empty, Listy, Row, Spin, Statistic, Tag, Typography } from "antd";
+import { Card, Col, Empty, Listy, Row, Space, Spin, Statistic, Tag, Typography } from "antd";
 import { Line } from "@ant-design/plots";
 import dayjs from "dayjs";
+import { budgetsApi } from "../api/budgets";
 import { dashboardApi } from "../api/dashboard";
+import { RecoveryTag } from "../components/BudgetBits";
 import { useAccounts } from "../context/AccountContext";
 import { AccountsOverview } from "../components/AccountsOverview";
 import { CashFlowCard } from "../components/CashFlowCard";
@@ -17,21 +19,15 @@ export function DashboardPage({ period }: { period: Period }) {
   const periodFrom = periodRange.from.format("YYYY-MM-DD");
   const periodTo = periodRange.to.format("YYYY-MM-DD");
 
-  const balanceQuery = useQuery({
-    queryKey: ["dashboard", "balance", selectedAccountId],
-    queryFn: () => dashboardApi.balance(selectedAccountId!),
-    enabled: !!selectedAccountId,
+  const budgetsQuery = useQuery({
+    queryKey: ["dashboard", "budgets"],
+    queryFn: budgetsApi.overview,
   });
+  const budget = budgetsQuery.data?.budgets.find((b) => b.account_id === selectedAccountId);
 
   const projectionQuery = useQuery({
     queryKey: ["dashboard", "projection", selectedAccountId],
     queryFn: () => dashboardApi.projection(selectedAccountId!, 6),
-    enabled: !!selectedAccountId,
-  });
-
-  const committedQuery = useQuery({
-    queryKey: ["dashboard", "committed-total", selectedAccountId],
-    queryFn: () => dashboardApi.committedTotal(selectedAccountId!),
     enabled: !!selectedAccountId,
   });
 
@@ -50,10 +46,13 @@ export function DashboardPage({ period }: { period: Period }) {
     );
   }
 
-  const chartData = (projectionQuery.data?.projection ?? []).map((point) => ({
-    month: dayjs(`${point.month}-01`).format("MMM/YY"),
-    balance: Number(point.balance),
-  }));
+  const chartData = (projectionQuery.data?.projection ?? []).flatMap((point) => {
+    const month = dayjs(`${point.month}-01`).format("MMM/YY");
+    return [
+      { month, series: "Saldo", balance: Number(point.balance) },
+      { month, series: "Com devedor", balance: Number(point.balance_with_debt) },
+    ];
+  });
 
   // Shared height per row so its cards line up evenly — each card's own
   // body scrolls internally (see CashFlowCard/ExpensesStructureCard/
@@ -74,34 +73,61 @@ export function DashboardPage({ period }: { period: Period }) {
       <AccountsOverview />
 
       <Row gutter={12} style={{ marginBottom: 8 }}>
-        <Col span={8}>
-          <Card size="small">
+        <Col span={6}>
+          <Card size="small" style={{ height: "100%" }}>
             <Statistic
               title="Saldo atual"
-              value={balanceQuery.data ? formatMoney(balanceQuery.data.balance) : "—"}
-              loading={balanceQuery.isLoading}
+              value={budget ? formatMoney(budget.balance) : "—"}
+              loading={budgetsQuery.isLoading}
+              styles={{
+                content: { fontSize: 16, color: negative(budget?.balance) },
+                title: { fontSize: 11 },
+              }}
+            />
+          </Card>
+        </Col>
+        <Col span={6}>
+          <Card size="small" style={{ height: "100%" }}>
+            <Statistic
+              title="Saldo com devedor"
+              value={budget ? formatMoney(budget.balance_with_debt) : "—"}
+              loading={budgetsQuery.isLoading}
+              styles={{
+                content: { fontSize: 16, color: negative(budget?.balance_with_debt) },
+                title: { fontSize: 11 },
+              }}
+            />
+          </Card>
+        </Col>
+        <Col span={6}>
+          <Card size="small" style={{ height: "100%" }}>
+            <Statistic
+              title="Comprometido (despesas futuras)"
+              value={budget ? formatMoney(budget.committed) : "—"}
+              loading={budgetsQuery.isLoading}
               styles={{ content: { fontSize: 16 }, title: { fontSize: 11 } }}
             />
           </Card>
         </Col>
-        <Col span={8}>
-          <Card size="small">
-            <Statistic
-              title="Comprometido em parcelas futuras"
-              value={committedQuery.data ? formatMoney(committedQuery.data.total) : "—"}
-              loading={committedQuery.isLoading}
-              styles={{ content: { fontSize: 16 }, title: { fontSize: 11 } }}
-            />
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card size="small">
-            <Statistic
-              title="Parcelas pendentes"
-              value={commitmentsQuery.data?.items.length ?? 0}
-              loading={commitmentsQuery.isLoading}
-              styles={{ content: { fontSize: 16 }, title: { fontSize: 11 } }}
-            />
+        <Col span={6}>
+          <Card size="small" style={{ height: "100%" }} loading={budgetsQuery.isLoading}>
+            <div style={{ fontSize: 11, color: "rgba(0,0,0,0.45)", marginBottom: 4 }}>
+              {budget && Number(budget.monthly_amount) > 0
+                ? `Verba de ${formatMoney(budget.monthly_amount)}/mês`
+                : "Sem verba mensal"}
+            </div>
+            {budget &&
+            budget.recovery.status === "positive" &&
+            budget.recovery_with_debt.status === "positive" ? (
+              <Tag color="green">Tudo no positivo</Tag>
+            ) : (
+              budget && (
+                <Space size={4} wrap>
+                  <RecoveryTag recovery={budget.recovery} label="Saldo positivo em" />
+                  <RecoveryTag recovery={budget.recovery_with_debt} label="Sem dívidas em" />
+                </Space>
+              )
+            )}
           </Card>
         </Col>
       </Row>
@@ -128,7 +154,7 @@ export function DashboardPage({ period }: { period: Period }) {
             {commitmentsQuery.isLoading ? (
               <Spin />
             ) : (commitmentsQuery.data?.items.length ?? 0) === 0 ? (
-              <Empty description="Nenhuma parcela pendente" />
+              <Empty description="Nenhum compromisso futuro" />
             ) : (
               <Listy
                 items={commitmentsQuery.data!.items}
@@ -177,6 +203,7 @@ export function DashboardPage({ period }: { period: Period }) {
                 data={chartData}
                 xField="month"
                 yField="balance"
+                colorField="series"
                 height={185}
                 point={{ shapeField: "circle", sizeField: 4 }}
                 axis={{ y: { labelFormatter: (v: number) => formatMoney(v) } }}
@@ -191,3 +218,6 @@ export function DashboardPage({ period }: { period: Period }) {
     </div>
   );
 }
+
+const negative = (value: string | undefined) =>
+  value !== undefined && Number(value) < 0 ? "#cf1322" : undefined;

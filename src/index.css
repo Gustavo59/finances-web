@@ -65,6 +65,11 @@ body {
   font-size: 14px;
 }
 
+.account-tile__debt {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
 .list-row {
   display: flex;
   align-items: center;

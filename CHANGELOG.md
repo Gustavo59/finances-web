@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monthly budgets ("verbas") on the Contas page, now "Contas e verbas": each account can get a monthly amount that lands on the 1st of every month, changed from a chosen month on (earlier months keep theirs), with its history in the edit modal. Each row shows the balance, the balance with debt (saldo com devedor: minus every future expense) and the month each gets back to positive.
 - Monthly salary on the same page, with how much of it the budgets take and how much is left without one.
 - Accounts can be edited (name, color), not only created and deleted.
+- Dashboard: "Saldo com devedor" next to the balance, the budget's monthly amount and when the account gets back to positive; the account tiles show the balance with debt too, and the projection chart draws it as a second line.
+
+### Changed
+
+- The account tiles load every balance in one request (`/dashboard/budgets`) instead of one per account.
+- "Comprometido" counts every future expense, not only installments (follows finances-api 0.4.0).
+
+### Fixed
+
+- "Últimas transações" listed future installments as if they had already happened; it now stops at today.
 
 ## [0.3.1] - 2026-09-05
 

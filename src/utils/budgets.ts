@@ -1,0 +1,18 @@
+import dayjs from "dayjs";
+import type { Allocation } from "../api/types";
+
+/** "2027-02" → "fev/27" */
+export function formatMonth(month: string): string {
+  return dayjs(`${month.slice(0, 7)}-01`).format("MMM/YY");
+}
+
+/** The amount that lands in `month` (YYYY-MM-01): the latest allocation started by then, else 0. */
+export function allocationFor(allocations: Allocation[], accountId: string, month: string): number {
+  let amount = 0;
+  for (const a of allocations
+    .filter((x) => x.account_id === accountId)
+    .sort((x, y) => x.start_month.localeCompare(y.start_month))) {
+    if (a.start_month <= month) amount = Number(a.amount);
+  }
+  return amount;
+}

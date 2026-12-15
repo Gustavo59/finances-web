@@ -87,6 +87,8 @@ export interface BalanceSummary {
 export interface MonthProjection {
   month: string;
   balance: string;
+  /** The balance minus every expense still due after that month. */
+  balance_with_debt: string;
 }
 
 export interface BalanceProjection {
@@ -136,4 +138,42 @@ export interface InvoiceParseResponse {
 export interface InvoiceImportConfirmInput {
   account_id: string;
   transactions: ParsedTransaction[];
+}
+
+/** An account's monthly budget from `start_month` (YYYY-MM-01) on, until a later one replaces it. */
+export interface Allocation {
+  id: string;
+  account_id: string;
+  start_month: string;
+  amount: string;
+}
+
+export type AllocationInput = Omit<Allocation, "id">;
+
+export interface AppSettings {
+  monthly_salary: string | null;
+}
+
+/** positive: not negative now nor ahead; recovers: >= 0 for good from `month` (YYYY-MM); never: nothing allocated to pay it off. */
+export interface Recovery {
+  status: "positive" | "recovers" | "never";
+  month: string | null;
+}
+
+export interface Budget {
+  account_id: string;
+  monthly_amount: string;
+  balance: string;
+  committed: string;
+  /** Saldo com devedor: balance minus every future expense. */
+  balance_with_debt: string;
+  recovery: Recovery;
+  recovery_with_debt: Recovery;
+}
+
+export interface BudgetsOverview {
+  monthly_salary: string | null;
+  allocated: string;
+  unallocated: string | null;
+  budgets: Budget[];
 }

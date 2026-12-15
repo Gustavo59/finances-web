@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
@@ -8,11 +9,9 @@ import {
   Input,
   Modal,
   Popconfirm,
-  Row,
   Select,
   Space,
   Spin,
-  Typography,
 } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { categoriesApi } from "../api/categories";
@@ -126,14 +125,17 @@ export function CategoriesPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Categorias
-        </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreateCategory}>
-          Nova categoria
-        </Button>
-      </Row>
+      <PageHeader
+        title="Categorias"
+        subtitle="Organize os gastos em categorias e subcategorias, com cor e ícone."
+        actions={
+          <>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateCategory}>
+              Nova categoria
+            </Button>
+          </>
+        }
+      />
 
       {isLoading ? (
         <Spin />

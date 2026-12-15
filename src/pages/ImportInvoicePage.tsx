@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Empty, Select, Space, Table, Typography, Upload, message } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
@@ -62,9 +63,10 @@ export function ImportInvoicePage() {
 
   return (
     <div>
-      <Typography.Title level={3} style={{ marginBottom: 16 }}>
-        Importar fatura
-      </Typography.Title>
+      <PageHeader
+        title="Importar fatura"
+        subtitle="Envie o PDF da fatura do cartão, confira as linhas e escolha o que lançar."
+      />
 
       <Space direction="vertical" size="middle" style={{ width: "100%", maxWidth: 480 }}>
         <div>

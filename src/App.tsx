@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Layout, Menu, Typography } from "antd";
+import { Button, Layout, Menu } from "antd";
 import {
   BankOutlined,
   CreditCardOutlined,
@@ -59,31 +59,40 @@ function App() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
   const showPeriodSelector = location.pathname === "/" || location.pathname === "/transactions";
+  // The pages carry their own titles; the bar keeps today in view.
+  const todayLabel = dayjs()
+    .format("dddd, D [de] MMMM")
+    .replace(/^./, (c) => c.toUpperCase());
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <Layout.Sider breakpoint="lg" collapsedWidth={0}>
-        <div style={{ padding: 16 }}>
-          <Typography.Title level={4} style={{ color: "white", margin: 0 }}>
-            Finances
-          </Typography.Title>
+      <Layout.Sider
+        breakpoint="lg"
+        collapsedWidth={0}
+        width={232}
+        style={{ position: "sticky", top: 0, height: "100vh" }}
+      >
+        <div className="app-brand">
+          <div className="app-brand__logo">💰</div>
+          <div>
+            <div className="app-brand__name">Finances</div>
+            <div className="app-brand__tagline">verbas, metas e parcelas</div>
+          </div>
         </div>
         <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]} items={NAV_ITEMS} />
       </Layout.Sider>
       <Layout>
         <Layout.Header
+          className="app-header"
           style={{
-            background: "#fff",
-            borderBottom: "1px solid #f0f0f0",
             padding: "0 24px",
-            height: 44,
-            lineHeight: "44px",
+            lineHeight: "56px",
             display: "grid",
             gridTemplateColumns: "1fr auto 1fr",
             alignItems: "center",
           }}
         >
-          <div />
+          <div className="app-header__title">{todayLabel}</div>
           <div style={{ justifySelf: "center" }}>
             {showPeriodSelector && <PeriodSelector period={period} onChange={setPeriod} />}
           </div>
@@ -100,7 +109,7 @@ function App() {
             </Button>
           </div>
         </Layout.Header>
-        <Layout.Content style={{ margin: "8px 24px" }}>
+        <Layout.Content style={{ margin: "16px 24px" }}>
           <Routes>
             <Route path="/" element={<DashboardPage period={period} />} />
             <Route path="/accounts" element={<AccountsPage />} />

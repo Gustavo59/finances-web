@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -10,7 +11,6 @@ import {
   InputNumber,
   Modal,
   Popconfirm,
-  Row,
   Segmented,
   Select,
   Space,
@@ -151,36 +151,40 @@ export function RecurringPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Contas recorrentes
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => open("new")}
-          disabled={accounts.length === 0}
-        >
-          Nova recorrência
-        </Button>
-      </Row>
-      <Typography.Paragraph type="secondary">
-        Cada uma é lançada sozinha como transação no dia dela. As ainda não lançadas deste mês
-        entram no saldo com devedor; as dos meses seguintes, na projeção.
-        {active.length > 0 && (
+      <PageHeader
+        title="Contas recorrentes"
+        subtitle={
           <>
-            {" "}
-            Por mês: <b>{formatMoney(monthlyBills)}</b> em contas
-            {monthlyIncome > 0 && (
+            Cada uma é lançada sozinha como transação no dia dela. As ainda não lançadas deste mês
+            entram no saldo com devedor; as dos meses seguintes, na projeção.
+            {active.length > 0 && (
               <>
                 {" "}
-                e <b>{formatMoney(monthlyIncome)}</b> em receitas
+                Por mês: <b>{formatMoney(monthlyBills)}</b> em contas
+                {monthlyIncome > 0 && (
+                  <>
+                    {" "}
+                    e <b>{formatMoney(monthlyIncome)}</b> em receitas
+                  </>
+                )}
+                .
               </>
             )}
-            .
           </>
-        )}
-      </Typography.Paragraph>
+        }
+        actions={
+          <>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => open("new")}
+              disabled={accounts.length === 0}
+            >
+              Nova recorrência
+            </Button>
+          </>
+        }
+      />
 
       {isLoading ? (
         <Spin />

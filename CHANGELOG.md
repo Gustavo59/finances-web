@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New look: theme tokens (rounder cards, softer background, navy sidebar with a logo), a sticky header showing today's date, and the same page header (title, one-line explanation, actions) on every page.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

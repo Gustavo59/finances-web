@@ -4,8 +4,88 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #f4f6fb;
 }
+
+/* ── Shell ─────────────────────────────────────────────────────────────── */
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 14px;
+}
+
+.app-brand__logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: linear-gradient(135deg, #1677ff, #722ed1);
+  box-shadow: 0 6px 16px rgba(22, 119, 255, 0.35);
+}
+
+.app-brand__name {
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.app-brand__tagline {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid #eef0f5;
+  box-shadow: 0 1px 8px rgba(15, 23, 42, 0.04);
+}
+
+.app-header__title {
+  font-weight: 600;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+/* ── Page header ───────────────────────────────────────────────────────── */
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-header__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.page-header__subtitle {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 13px;
+  max-width: 720px;
+}
+
+/* ── Account tiles ─────────────────────────────────────────────────────── */
 
 .accounts-overview {
   display: grid;
@@ -13,47 +93,63 @@ body {
      keeps the extra empty tracks it would need for a full row, leaving
      visible dead space — auto-fit collapses those to 0 so the existing
      tiles' 1fr actually absorbs the remaining width. */
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-  margin-bottom: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
 }
 
+/* A white card tinted with the account's color (--tile-color) instead of a
+   solid block of it: saturated colors stay readable and calm. */
 .account-tile {
+  --tile-color: #1677ff;
+  position: relative;
   display: block;
   width: 100%;
   text-align: left;
   cursor: pointer;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 12px;
-  color: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e6e9f0;
+  border-radius: 12px;
+  padding: 12px 14px 12px 18px;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--tile-color) 12%, transparent),
+      transparent 70%
+    ),
+    #fff;
+  color: #0f172a;
+  font: inherit;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease,
-    filter 0.15s ease;
+    border-color 0.15s ease;
+}
+
+.account-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--tile-color);
 }
 
 .account-tile:hover {
   transform: translateY(-2px);
-  filter: brightness(1.08);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-}
-
-.account-tile:active {
-  transform: translateY(0);
-  filter: brightness(0.97);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .account-tile--selected {
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.9),
-    0 6px 16px rgba(0, 0, 0, 0.25);
+  border-color: var(--tile-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tile-color) 22%, transparent);
 }
 
 .account-tile__name {
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
   font-size: 13px;
+  color: #475569;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,28 +157,172 @@ body {
 
 .account-tile__balance {
   margin-top: 4px;
-  font-weight: 500;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-tile__balance--negative {
+  color: #dc2626;
 }
 
 .account-tile__debt {
-  font-size: 11px;
-  opacity: 0.85;
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
+
+/* ── Dashboard ─────────────────────────────────────────────────────────── */
+
+/* Fills the window exactly (header 56px + content margins) so nothing needs
+   page-level scrolling; each card's body scrolls on its own if it must. */
+.dashboard {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  height: calc(100vh - 56px - 32px);
+  min-height: 640px;
+}
+
+.dashboard__row {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+}
+
+.dashboard__row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dashboard__row--2 {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.fill-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.fill-card > .ant-card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.summary-card .ant-card-body {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 14px 4px;
+}
+
+.summary-card__item {
+  flex: 1;
+  padding: 0 20px;
+  border-right: 1px solid #eef0f5;
+  min-width: 0;
+}
+
+.summary-card__item:last-child {
+  border-right: none;
+}
+
+.summary-card__label {
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary-card__value {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+.summary-card__hint {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f3f8;
+}
+
+.mini-row:last-child {
+  border-bottom: none;
+}
+
+.mini-row__title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-row__meta {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.mini-row__amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.icon-bubble {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 15px;
+}
+
+/* ── Filters ───────────────────────────────────────────────────────────── */
+
+.filter-bar {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #e9ecf3;
+  border-radius: 12px;
+}
+
+/* ── Lists ─────────────────────────────────────────────────────────────── */
 
 .list-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: 12px 16px;
+  border-radius: 12px;
   background: #fff;
-  border: 1px solid #f0f0f0;
-  transition: box-shadow 0.15s ease;
+  border: 1px solid #e9ecf3;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .list-row:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-color: #d6dbe6;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
 }
 
 /* PeriodSelector's period label is a DatePicker input in disguise (so its
@@ -98,4 +338,31 @@ body {
   text-align: center;
   cursor: pointer;
   caret-color: transparent;
+  font-weight: 600;
+}
+
+/* Narrow windows: stack the dashboard and let the page scroll instead. */
+@media (max-width: 1100px) {
+  .dashboard {
+    height: auto;
+    grid-template-rows: none;
+  }
+
+  .dashboard__row--3,
+  .dashboard__row--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard__row .fill-card {
+    min-height: 260px;
+  }
+
+  .summary-card .ant-card-body {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .summary-card__item {
+    flex: 1 1 45%;
+  }
 }

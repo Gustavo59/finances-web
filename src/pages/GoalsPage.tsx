@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
@@ -125,23 +126,27 @@ export function GoalsPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Metas
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => open("new")}
-          disabled={accounts.length === 0}
-        >
-          Nova meta
-        </Button>
-      </Row>
-      <Typography.Paragraph type="secondary">
-        Cada meta fica com uma porcentagem da conta. O que você lançar com a meta (por exemplo, a
-        passagem da viagem) entra ou sai só dela; o resto é dividido pelas porcentagens.
-      </Typography.Paragraph>
+      <PageHeader
+        title="Metas"
+        subtitle={
+          <>
+            Cada meta fica com uma porcentagem da conta. O que você lançar com a meta (por exemplo,
+            a passagem da viagem) entra ou sai só dela; o resto é dividido pelas porcentagens.
+          </>
+        }
+        actions={
+          <>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => open("new")}
+              disabled={accounts.length === 0}
+            >
+              Nova meta
+            </Button>
+          </>
+        }
+      />
 
       {isLoading ? (
         <Spin />

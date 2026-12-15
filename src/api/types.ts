@@ -71,6 +71,8 @@ export interface InstallmentPurchase {
   installment_count: number;
   first_due_date: string;
   note: string | null;
+  /** Paid off early on this day (the installments still due moved to it). */
+  settled_on: string | null;
   transactions: Transaction[];
 }
 

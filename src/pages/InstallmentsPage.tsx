@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Empty, Listy, Popconfirm, Progress, Row, Spin, Typography } from "antd";
+import { Button, Empty, Listy, Popconfirm, Progress, Row, Spin, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { installmentsApi } from "../api/installments";
 import { useAccounts } from "../context/AccountContext";
@@ -7,7 +7,8 @@ import { AccountSelector } from "../components/AccountSelector";
 import { formatMoney } from "../components/Money";
 
 /** Lists installment purchases for the selected account with a
- * paid/pending progress bar and delete. Creation happens exclusively via
+ * paid/pending progress bar, "Quitar" (pay off what is left today, undoable)
+ * and delete. Creation happens exclusively via
  * the "Parcelado?" toggle on the "+ Transação" flow (see
  * AddTransactionModal) — this page is list/track/delete only.
  */
@@ -21,13 +22,16 @@ export function InstallmentsPage() {
     enabled: !!selectedAccountId,
   });
 
-  const removeMutation = useMutation({
-    mutationFn: installmentsApi.remove,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    },
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  };
+  const removeMutation = useMutation({ mutationFn: installmentsApi.remove, onSuccess: refresh });
+  const settleMutation = useMutation({ mutationFn: installmentsApi.settle, onSuccess: refresh });
+  const unsettleMutation = useMutation({
+    mutationFn: installmentsApi.unsettle,
+    onSuccess: refresh,
   });
 
   if (!selectedAccountId) {
@@ -62,6 +66,9 @@ export function InstallmentsPage() {
             const paidCount = purchase.transactions.filter(
               (t) => dayjs(t.date).isBefore(today, "day") || dayjs(t.date).isSame(today, "day"),
             ).length;
+            const remaining = purchase.transactions
+              .filter((t) => dayjs(t.date).isAfter(today, "day"))
+              .reduce((sum, t) => sum + Number(t.amount), 0);
             return (
               <Row
                 justify="space-between"
@@ -75,6 +82,11 @@ export function InstallmentsPage() {
                   </div>
                   <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>
                     1ª parcela em {dayjs(purchase.first_due_date).format("DD/MM/YYYY")}
+                    {purchase.settled_on && (
+                      <Tag color="green" style={{ marginLeft: 8 }}>
+                        quitado em {dayjs(purchase.settled_on).format("DD/MM/YYYY")}
+                      </Tag>
+                    )}
                   </div>
                 </div>
                 <Row align="middle" gutter={16}>
@@ -84,6 +96,24 @@ export function InstallmentsPage() {
                       format={() => `${paidCount}/${purchase.installment_count}`}
                     />
                   </div>
+                  {remaining > 0 && !purchase.settled_on && (
+                    <Popconfirm
+                      title={`Quitar ${formatMoney(remaining)} hoje?`}
+                      description="As parcelas que faltam saem da verba hoje e deixam de ser comprometidas. Dá para desfazer."
+                      onConfirm={() => settleMutation.mutate(purchase.id)}
+                    >
+                      <Button type="link">Quitar</Button>
+                    </Popconfirm>
+                  )}
+                  {purchase.settled_on && (
+                    <Popconfirm
+                      title="Desfazer quitação?"
+                      description="As parcelas voltam às datas originais."
+                      onConfirm={() => unsettleMutation.mutate(purchase.id)}
+                    >
+                      <Button type="link">Desfazer quitação</Button>
+                    </Popconfirm>
+                  )}
                   <Popconfirm
                     title="Excluir compra parcelada?"
                     description="Remove todas as parcelas, inclusive as já lançadas no saldo."

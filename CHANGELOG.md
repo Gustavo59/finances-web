@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Quitar" on Parcelamentos: pays off what is left of a purchase today (confirmation shows the amount) — the installments still due leave the budget at once and stop being committed; the purchase shows "quitado em dd/mm/aaaa" and "Desfazer quitação" puts the installments back on their original dates (finances-api 0.8.0).
+
 ## [0.7.0] - 2026-12-15
 
 ### Added

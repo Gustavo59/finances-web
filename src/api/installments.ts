@@ -6,6 +6,12 @@ export const installmentsApi = {
     (await apiClient.get("/installment-purchases", { params: { account_id: accountId } })).data,
   create: async (input: InstallmentPurchaseInput): Promise<InstallmentPurchase> =>
     (await apiClient.post("/installment-purchases", input)).data,
+  /** Pay off what is left today: the installments still due move to today. */
+  settle: async (id: string): Promise<InstallmentPurchase> =>
+    (await apiClient.post(`/installment-purchases/${id}/settle`)).data,
+  /** Undo a settle: the installments go back to their original dates. */
+  unsettle: async (id: string): Promise<InstallmentPurchase> =>
+    (await apiClient.delete(`/installment-purchases/${id}/settle`)).data,
   remove: async (id: string): Promise<void> => {
     await apiClient.delete(`/installment-purchases/${id}`);
   },

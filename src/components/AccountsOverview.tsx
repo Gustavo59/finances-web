@@ -34,15 +34,20 @@ export function AccountsOverview() {
             key={account.id}
             type="button"
             className={`account-tile${isSelected ? " account-tile--selected" : ""}`}
-            style={{ background: account.color }}
+            style={{ "--tile-color": account.color } as React.CSSProperties}
             onClick={() => setSelectedAccountId(account.id)}
           >
-            <div className="account-tile__name">{account.name}</div>
+            <div className="account-tile__name">
+              {account.icon && <span>{account.icon}</span>}
+              {account.name}
+            </div>
             {overviewQuery.isLoading ? (
               <Skeleton.Input active size="small" style={{ marginTop: 4, height: 16 }} />
             ) : (
               <>
-                <div className="account-tile__balance">
+                <div
+                  className={`account-tile__balance${budget && Number(budget.balance) < 0 ? " account-tile__balance--negative" : ""}`}
+                >
                   {budget ? formatMoney(budget.balance) : "—"}
                 </div>
                 {budget && budget.balance_with_debt !== budget.balance && (

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - New look: theme tokens (rounder cards, softer background, navy sidebar with a logo), a sticky header showing today's date, and the same page header (title, one-line explanation, actions) on every page.
+- Dashboard ("Visão geral") redesigned to fill the window: account tiles are white cards tinted with the account's color (no more solid saturated blocks), one summary card (balance, balance with debt, committed, budget and recovery), every label in Portuguese ("Fluxo de caixa", "Gastos por categoria"), lists with category icons, and a smoother projection chart with compact axis labels (R$ 1,5 mil). Narrow windows stack the cards.
 
 ## [0.8.0] - 2026-12-15
 

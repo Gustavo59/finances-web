@@ -4,7 +4,7 @@ import { Card, Progress, Skeleton } from "antd";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
 
-/** Income vs. expense for the given period, mirroring Wallet's Cash Flow
+/** Income vs. expense for the given period ("Fluxo de caixa"), mirroring Wallet's Cash Flow
  * widget: a headline number, then two bars sized relative to each other
  * (not to some external max) so they visually compare income against
  * expense the same way Wallet's does.
@@ -37,34 +37,53 @@ export function CashFlowCard({
   const expensePercent = total > 0 ? Math.round((expense / total) * 100) : 0;
 
   return (
-    <Card
-      title="Cash Flow"
-      size="small"
-      style={{ display: "flex", flexDirection: "column", ...style }}
-      styles={{ body: { flex: 1, overflowY: "auto", minHeight: 0 } }}
-    >
+    <Card title="Fluxo de caixa" size="small" className="fill-card" style={style}>
       {isLoading ? (
         <Skeleton active />
       ) : (
         <>
-          <div style={{ fontSize: 20, fontWeight: "bold", marginBottom: 10 }}>
+          <div style={{ fontSize: 12, color: "#64748b" }}>Resultado do período</div>
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 700,
+              marginBottom: 14,
+              fontVariantNumeric: "tabular-nums",
+              color:
+                income - expense < 0 ? "#dc2626" : income - expense > 0 ? "#16a34a" : "#0f172a",
+            }}
+          >
             {formatMoney(income - expense)}
           </div>
 
           <div style={{ marginBottom: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span>Receita</span>
-              <span style={{ fontWeight: 500 }}>{formatMoney(income)}</span>
+              <span style={{ color: "#475569" }}>Receitas</span>
+              <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                {formatMoney(income)}
+              </span>
             </div>
-            <Progress percent={incomePercent} showInfo={false} strokeColor="#52c41a" />
+            <Progress
+              percent={incomePercent}
+              showInfo={false}
+              strokeColor="#22c55e"
+              size={{ height: 8 }}
+            />
           </div>
 
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span>Despesa</span>
-              <span style={{ fontWeight: 500 }}>{formatMoney(expense)}</span>
+              <span style={{ color: "#475569" }}>Gastos</span>
+              <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                {formatMoney(expense)}
+              </span>
             </div>
-            <Progress percent={expensePercent} showInfo={false} strokeColor="#f5222d" />
+            <Progress
+              percent={expensePercent}
+              showInfo={false}
+              strokeColor="#ef4444"
+              size={{ height: 8 }}
+            />
           </div>
         </>
       )}

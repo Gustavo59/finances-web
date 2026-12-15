@@ -5,8 +5,9 @@ import { Pie } from "@ant-design/plots";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
 
-/** This month's expenses broken down by category — a donut chart plus a
- * legend list with amounts, mirroring Wallet's Expenses Structure widget.
+/** This period's expenses broken down by category ("Gastos por categoria") —
+ * a donut chart plus a legend list with amounts, mirroring Wallet's
+ * Expenses Structure widget.
  * Each category already carries its own color (set when the category was
  * created), so the chart uses an identity color scale instead of an
  * auto-generated categorical palette.
@@ -35,16 +36,14 @@ export function ExpensesStructureCard({
   const chartData = items.map((item) => ({ ...item, total: Number(item.total) }));
 
   return (
-    <Card
-      title="Expenses Structure"
-      size="small"
-      style={{ display: "flex", flexDirection: "column", ...style }}
-      styles={{ body: { flex: 1, overflowY: "auto", minHeight: 0 } }}
-    >
+    <Card title="Gastos por categoria" size="small" className="fill-card" style={style}>
       {isLoading ? (
         <Skeleton active />
       ) : items.length === 0 ? (
-        <Empty description="Nenhum gasto categorizado nesse período" />
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="Nenhum gasto categorizado neste período"
+        />
       ) : (
         <Row gutter={16} align="middle">
           <Col span={12}>
@@ -53,8 +52,9 @@ export function ExpensesStructureCard({
               angleField="total"
               colorField="color"
               scale={{ color: { type: "identity" } }}
-              innerRadius={0.6}
-              height={150}
+              innerRadius={0.68}
+              height={170}
+              style={{ stroke: "#fff", lineWidth: 2 }}
               legend={false}
               tooltip={{
                 items: [{ field: "name" }, { field: "total", valueFormatter: formatMoney }],
@@ -79,7 +79,9 @@ export function ExpensesStructureCard({
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
                   {item.name}
                 </span>
-                <span style={{ color: "rgba(0,0,0,0.65)" }}>{formatMoney(item.total)}</span>
+                <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                  {formatMoney(item.total)}
+                </span>
               </div>
             ))}
           </Col>

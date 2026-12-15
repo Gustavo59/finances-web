@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, Empty, Listy, Skeleton, Tag } from "antd";
+import { Card, Empty, Skeleton } from "antd";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { categoriesApi } from "../api/categories";
@@ -34,71 +34,49 @@ export function LastTransactionsCard({
   const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
 
   return (
-    <Card
-      title="Últimas transações"
-      size="small"
-      style={{ display: "flex", flexDirection: "column", ...style }}
-      styles={{ body: { flex: 1, overflowY: "auto", minHeight: 0 } }}
-    >
+    <Card title="Últimas transações" size="small" className="fill-card" style={style}>
       {isLoading ? (
         <Skeleton active />
       ) : !transactions || transactions.length === 0 ? (
-        <Empty description="Nenhuma transação ainda" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma transação ainda" />
       ) : (
-        <Listy
-          items={transactions}
-          rowKey="id"
-          itemRender={(transaction) => {
-            const category = categories?.find((c) => c.id === transaction.category_id);
-            return (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "6px 0",
-                  borderBottom: "1px solid #f0f0f0",
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    {category && <Tag color={category.color}>{category.name}</Tag>}
-                    {transaction.transfer_id && <Tag color="purple">Transferência</Tag>}
-                    {transaction.installment_number && (
-                      <Tag color="blue">{transaction.installment_number}ª</Tag>
-                    )}
-                  </div>
-                  {transaction.note && (
-                    <div
-                      style={{
-                        color: "rgba(0,0,0,0.65)",
-                        fontSize: 13,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {transaction.note}
-                    </div>
-                  )}
+        transactions.map((transaction) => {
+          const category = categories?.find((c) => c.id === transaction.category_id);
+          const color = transaction.transfer_id ? "#722ed1" : (category?.color ?? "#94a3b8");
+          return (
+            <div key={transaction.id} className="mini-row">
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                <div className="icon-bubble" style={{ background: `${color}1f`, color }}>
+                  {transaction.transfer_id ? "⇄" : (category?.icon ?? "•")}
                 </div>
-                <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 12 }}>
-                  <Money
-                    value={
-                      transaction.direction === "expense"
-                        ? `-${transaction.amount}`
-                        : transaction.amount
-                    }
-                    colorize
-                  />
-                  <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>
-                    {dayjs(transaction.date).format("DD/MM/YYYY")}
+                <div style={{ minWidth: 0 }}>
+                  <div className="mini-row__title">
+                    {transaction.note ||
+                      category?.name ||
+                      (transaction.transfer_id ? "Transferência" : "Sem categoria")}
+                  </div>
+                  <div className="mini-row__meta">
+                    {dayjs(transaction.date).format("DD [de] MMM")}
+                    {category && transaction.note ? ` · ${category.name}` : ""}
+                    {transaction.installment_number
+                      ? ` · ${transaction.installment_number}ª parcela`
+                      : ""}
                   </div>
                 </div>
               </div>
-            );
-          }}
-        />
+              <span className="mini-row__amount">
+                <Money
+                  value={
+                    transaction.direction === "expense"
+                      ? `-${transaction.amount}`
+                      : transaction.amount
+                  }
+                  colorize
+                />
+              </span>
+            </div>
+          );
+        })
       )}
     </Card>
   );

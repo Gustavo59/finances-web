@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
@@ -21,7 +22,6 @@ import dayjs, { type Dayjs } from "dayjs";
 import { accountsApi } from "../api/accounts";
 import { budgetsApi } from "../api/budgets";
 import { useAccounts } from "../context/AccountContext";
-import { ColorDot } from "../components/ColorDot";
 import { Money, formatMoney } from "../components/Money";
 import { RecoveryTag } from "../components/BudgetBits";
 import { TransferModal, type TransferDefaults } from "../components/TransferModal";
@@ -118,14 +118,17 @@ export function AccountsPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Contas e verbas
-        </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
-          Nova conta
-        </Button>
-      </Row>
+      <PageHeader
+        title="Contas e verbas"
+        subtitle="Cada conta é uma verba: defina quanto entra por mês e acompanhe saldo, dívidas e quando volta ao positivo."
+        actions={
+          <>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
+              Nova conta
+            </Button>
+          </>
+        }
+      />
 
       <SalaryCard />
 
@@ -139,7 +142,19 @@ export function AccountsPage() {
             const budget = budgets.get(account.id);
             return (
               <div key={account.id} className="list-row" style={{ alignItems: "flex-start" }}>
-                <ColorDot color={account.color} size={28} />
+                <div
+                  className="icon-bubble"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    fontSize: 18,
+                    background: `${account.color}1f`,
+                    color: account.color,
+                    border: `2px solid ${account.color}`,
+                  }}
+                >
+                  {account.icon ?? account.name.slice(0, 1).toUpperCase()}
+                </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 500 }}>{account.name}</div>
                   <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Empty, Listy, Popconfirm, Progress, Row, Spin, Tag, Typography } from "antd";
+import { PageHeader } from "../components/PageHeader";
+import { Button, Empty, Popconfirm, Progress, Space, Spin, Tag, Typography } from "antd";
+import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { installmentsApi } from "../api/installments";
 import { useAccounts } from "../context/AccountContext";
@@ -47,87 +49,105 @@ export function InstallmentsPage() {
 
   return (
     <div>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Parcelamentos
-        </Typography.Title>
-        <AccountSelector />
-      </Row>
+      <PageHeader
+        title="Parcelamentos"
+        subtitle="Compras parceladas: quanto já foi pago, quanto falta e, se quiser, quitar tudo de uma vez."
+        actions={
+          <>
+            <AccountSelector />
+          </>
+        }
+      />
 
       {purchasesQuery.isLoading ? (
         <Spin />
       ) : (purchasesQuery.data?.length ?? 0) === 0 ? (
         <Empty description="Nenhuma compra parcelada ainda — use o botão “+ Transação” e marque “Parcelado?”" />
       ) : (
-        <Listy
-          items={purchasesQuery.data!}
-          rowKey="id"
-          itemRender={(purchase) => {
+        <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+          {purchasesQuery.data!.map((purchase) => {
             const paidCount = purchase.transactions.filter(
               (t) => dayjs(t.date).isBefore(today, "day") || dayjs(t.date).isSame(today, "day"),
             ).length;
             const remaining = purchase.transactions
               .filter((t) => dayjs(t.date).isAfter(today, "day"))
               .reduce((sum, t) => sum + Number(t.amount), 0);
+            const next = purchase.transactions
+              .filter((t) => dayjs(t.date).isAfter(today, "day"))
+              .sort((a, b) => a.date.localeCompare(b.date))[0];
+            const done = remaining === 0;
             return (
-              <Row
-                justify="space-between"
-                align="middle"
-                style={{ padding: "12px 0", borderBottom: "1px solid #f0f0f0" }}
-              >
-                <div>
-                  <div>
-                    {purchase.description} — {formatMoney(purchase.total_amount)} em{" "}
-                    {purchase.installment_count}x
-                  </div>
-                  <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>
-                    1ª parcela em {dayjs(purchase.first_due_date).format("DD/MM/YYYY")}
+              <div key={purchase.id} className="list-row" style={{ alignItems: "center" }}>
+                <div
+                  className="icon-bubble"
+                  style={{
+                    width: 42,
+                    height: 42,
+                    fontSize: 18,
+                    background: done ? "#dcfce7" : "#e0edff",
+                    color: done ? "#16a34a" : "#1677ff",
+                  }}
+                >
+                  {done ? <CheckOutlined /> : <CreditCardOutlined />}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600 }}>
+                    {purchase.description}
                     {purchase.settled_on && (
-                      <Tag color="green" style={{ marginLeft: 8 }}>
+                      <Tag color="green" bordered={false} style={{ marginLeft: 8 }}>
                         quitado em {dayjs(purchase.settled_on).format("DD/MM/YYYY")}
                       </Tag>
                     )}
                   </div>
-                </div>
-                <Row align="middle" gutter={16}>
-                  <div style={{ width: 160 }}>
-                    <Progress
-                      percent={Math.round((paidCount / purchase.installment_count) * 100)}
-                      format={() => `${paidCount}/${purchase.installment_count}`}
-                    />
+                  <div style={{ color: "#64748b", fontSize: 12 }}>
+                    {formatMoney(purchase.total_amount)} em {purchase.installment_count}x de{" "}
+                    {formatMoney(purchase.transactions[0]?.amount ?? 0)}
+                    {next
+                      ? ` · próxima em ${dayjs(next.date).format("DD/MM/YYYY")} · faltam ${formatMoney(remaining)}`
+                      : " · tudo pago"}
                   </div>
-                  {remaining > 0 && !purchase.settled_on && (
-                    <Popconfirm
-                      title={`Quitar ${formatMoney(remaining)} hoje?`}
-                      description="As parcelas que faltam saem da verba hoje e deixam de ser comprometidas. Dá para desfazer."
-                      onConfirm={() => settleMutation.mutate(purchase.id)}
-                    >
-                      <Button type="link">Quitar</Button>
-                    </Popconfirm>
-                  )}
-                  {purchase.settled_on && (
-                    <Popconfirm
-                      title="Desfazer quitação?"
-                      description="As parcelas voltam às datas originais."
-                      onConfirm={() => unsettleMutation.mutate(purchase.id)}
-                    >
-                      <Button type="link">Desfazer quitação</Button>
-                    </Popconfirm>
-                  )}
+                </div>
+                <div style={{ width: 170 }}>
+                  <Progress
+                    percent={Math.round((paidCount / purchase.installment_count) * 100)}
+                    format={() => `${paidCount}/${purchase.installment_count}`}
+                    status={done ? "success" : "normal"}
+                    size="small"
+                  />
+                </div>
+                {remaining > 0 && !purchase.settled_on && (
                   <Popconfirm
-                    title="Excluir compra parcelada?"
-                    description="Remove todas as parcelas, inclusive as já lançadas no saldo."
-                    onConfirm={() => removeMutation.mutate(purchase.id)}
+                    title={`Quitar ${formatMoney(remaining)} hoje?`}
+                    description="As parcelas que faltam saem da verba hoje e deixam de ser comprometidas. Dá para desfazer."
+                    onConfirm={() => settleMutation.mutate(purchase.id)}
                   >
-                    <Button danger type="link">
-                      Excluir
+                    <Button type="primary" ghost size="small">
+                      Quitar
                     </Button>
                   </Popconfirm>
-                </Row>
-              </Row>
+                )}
+                {purchase.settled_on && (
+                  <Popconfirm
+                    title="Desfazer quitação?"
+                    description="As parcelas voltam às datas originais."
+                    onConfirm={() => unsettleMutation.mutate(purchase.id)}
+                  >
+                    <Button size="small">Desfazer quitação</Button>
+                  </Popconfirm>
+                )}
+                <Popconfirm
+                  title="Excluir compra parcelada?"
+                  description="Remove todas as parcelas, inclusive as já lançadas no saldo."
+                  onConfirm={() => removeMutation.mutate(purchase.id)}
+                >
+                  <Button danger type="text" size="small">
+                    Excluir
+                  </Button>
+                </Popconfirm>
+              </div>
             );
-          }}
-        />
+          })}
+        </Space>
       )}
     </div>
   );

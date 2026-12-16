@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Futuro" page: every budget month by month for 1–5 years (salary, budgets, recurring bills, installments, estimated yield and planned items, from finances-api's `/dashboard/future`), a chart of the balances, the planned items (one-off or yearly; edit, delete, or "confirmar" to turn one into the real transaction) and "Dá pra fazer?": whether an expense fits in a budget in a given month without leaving it negative at any point after — or the first month it fits.
+- Choosing a future month (or year) in the header shows it projected on "Visão geral": balances at the end of that month, the month's budgets, yield, bills and planned items.
+- Contas e verbas: the salary as a history ("a partir de"), an account can "receive the remainder of the salary" (its budget follows the salary minus the others), and an estimated monthly yield per account.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added

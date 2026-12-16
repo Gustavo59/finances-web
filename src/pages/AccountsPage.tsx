@@ -15,12 +15,14 @@ import {
   Row,
   Space,
   Spin,
+  Switch,
   Typography,
 } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import { accountsApi } from "../api/accounts";
 import { budgetsApi } from "../api/budgets";
+import { planningApi } from "../api/planning";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
 import { RecoveryTag } from "../components/BudgetBits";
@@ -34,6 +36,8 @@ interface AccountFormValues {
   color: string;
   monthly_amount: number | null;
   start_month: Dayjs;
+  receives_remainder: boolean;
+  monthly_yield: number | null;
 }
 
 /** Accounts are the user's budgets ("verbas"): each one can get a monthly
@@ -67,6 +71,8 @@ export function AccountsPage() {
         color: pickRandomAccountColor(accounts.map((a) => a.color)),
         monthly_amount: null,
         start_month: month,
+        receives_remainder: false,
+        monthly_yield: null,
       });
     } else {
       form.setFieldsValue({
@@ -74,6 +80,8 @@ export function AccountsPage() {
         color: account.color,
         monthly_amount: allocationFor(allocations, account.id, month.format("YYYY-MM-DD")) || null,
         start_month: month,
+        receives_remainder: account.receives_remainder,
+        monthly_yield: account.monthly_yield == null ? null : Number(account.monthly_yield),
       });
     }
     setEditing(account);
@@ -81,11 +89,18 @@ export function AccountsPage() {
 
   const saveMutation = useMutation({
     mutationFn: async (values: AccountFormValues) => {
-      const body = { name: values.name.trim(), color: values.color };
+      const body = {
+        name: values.name.trim(),
+        color: values.color,
+        receives_remainder: values.receives_remainder,
+        monthly_yield: values.monthly_yield == null ? null : values.monthly_yield.toFixed(3),
+      };
       const account =
         editing === "new"
           ? await accountsApi.create({ ...body, icon: null })
           : await accountsApi.update(editing!.id, body);
+      // The remainder account's budget comes from the salary, not from its own rows.
+      if (values.receives_remainder) return;
       const startMonth = values.start_month.startOf("month").format("YYYY-MM-DD");
       const amount = values.monthly_amount ?? 0;
       const hasBudget = allocations.some((a) => a.account_id === account.id);
@@ -113,6 +128,7 @@ export function AccountsPage() {
     onSuccess: refresh,
   });
 
+  const remainderOn = Form.useWatch("receives_remainder", form);
   const history =
     editing && editing !== "new" ? allocations.filter((a) => a.account_id === editing.id) : [];
 
@@ -169,6 +185,10 @@ export function AccountsPage() {
                     {budget &&
                       Number(budget.recurring_monthly) < 0 &&
                       ` · contas fixas ${formatMoney(-Number(budget.recurring_monthly))}/mês`}
+                    {account.receives_remainder && " · recebe o restante do salário"}
+                    {account.monthly_yield != null &&
+                      Number(account.monthly_yield) > 0 &&
+                      ` · rende ~${Number(account.monthly_yield).toLocaleString("pt-BR")}% a.m.`}
                   </div>
                   {budget && (
                     <Space size={4} wrap style={{ marginTop: 4 }}>
@@ -264,6 +284,32 @@ export function AccountsPage() {
           </Form.Item>
           <Space size={12} align="start">
             <Form.Item
+              name="receives_remainder"
+              label="Recebe o restante do salário"
+              valuePropName="checked"
+              tooltip="Todo mês recebe o salário menos as verbas das outras contas — quando o salário muda, ela se ajusta sozinha. Só uma conta pode ter isso."
+            >
+              <Switch />
+            </Form.Item>
+            <Form.Item
+              name="monthly_yield"
+              label="Rendimento estimado"
+              tooltip="Só para a projeção: rende sobre o saldo positivo no começo de cada mês. Ex.: caixinha a ~100% do CDI ≈ 0,8% ao mês líquido."
+            >
+              <InputNumber<number>
+                min={0}
+                max={10}
+                step={0.1}
+                precision={2}
+                suffix="% a.m."
+                decimalSeparator=","
+                placeholder="Nenhum"
+                style={{ width: 150 }}
+              />
+            </Form.Item>
+          </Space>
+          <Space size={12} align="start" style={{ display: remainderOn ? "none" : undefined }}>
+            <Form.Item
               name="monthly_amount"
               label="Verba mensal"
               tooltip="Entra no dia 1 de cada mês. Se você gastar mais que o saldo, ele fica negativo e os próximos meses vão abatendo."
@@ -321,57 +367,107 @@ function SalaryCard() {
     queryKey: ["dashboard", "budgets"],
     queryFn: budgetsApi.overview,
   }).data;
-  const [draft, setDraft] = useState<number | null | undefined>(undefined);
+  const salaries = useQuery({ queryKey: ["salaries"], queryFn: planningApi.salaries }).data ?? [];
+  const [amount, setAmount] = useState<number | null>(null);
+  const [month, setMonth] = useState<Dayjs>(dayjs().add(1, "month").startOf("month"));
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["salaries"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  };
   const saveMutation = useMutation({
-    mutationFn: (salary: number | null) =>
-      budgetsApi.updateSettings({ monthly_salary: salary == null ? null : salary.toFixed(2) }),
+    mutationFn: () => planningApi.setSalary(month.format("YYYY-MM-01"), amount!.toFixed(2)),
     onSuccess: () => {
-      setDraft(undefined);
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "budgets"] });
+      setAmount(null);
+      refresh();
     },
   });
+  const removeMutation = useMutation({ mutationFn: planningApi.removeSalary, onSuccess: refresh });
   if (!overview) return null;
-  const saved = overview.monthly_salary == null ? null : Number(overview.monthly_salary);
-  const value = draft === undefined ? saved : draft;
   const unallocated = overview.unallocated == null ? null : Number(overview.unallocated);
 
   return (
-    <Card size="small" style={{ marginBottom: 12 }}>
+    <Card
+      size="small"
+      style={{ marginBottom: 12 }}
+      title="Salário líquido"
+      extra={
+        <span className="muted" style={{ fontSize: 12 }}>
+          o salário de um mês vira a verba do mês seguinte
+        </span>
+      }
+    >
       <Space size={16} wrap align="center">
-        <span>Salário mensal</span>
-        <InputNumber<number>
-          min={0}
-          step={100}
-          precision={2}
-          prefix="R$"
-          decimalSeparator=","
-          placeholder="Não informado"
-          value={value}
-          onChange={(v) => setDraft(v)}
-          style={{ width: 180 }}
-        />
-        {draft !== undefined && draft !== saved && (
-          <Button
-            type="primary"
-            size="small"
-            loading={saveMutation.isPending}
-            onClick={() => saveMutation.mutate(draft)}
-          >
-            Salvar
-          </Button>
-        )}
+        <span>
+          Este mês:{" "}
+          <b>
+            {overview.monthly_salary == null
+              ? "não informado"
+              : formatMoney(overview.monthly_salary)}
+          </b>
+        </span>
         <span>
           Distribuído em verbas: <b>{formatMoney(overview.allocated)}</b>
         </span>
         {unallocated != null && (
           <span>
             {unallocated >= 0 ? "Sem verba: " : "Verbas passam do salário em "}
-            <b style={{ color: unallocated >= 0 ? undefined : "#cf1322" }}>
+            <b style={{ color: unallocated >= 0 ? undefined : "#dc2626" }}>
               {formatMoney(Math.abs(unallocated))}
             </b>
           </span>
         )}
       </Space>
+      <Space size={8} wrap align="center" style={{ marginTop: 12 }}>
+        <InputNumber<number>
+          min={0}
+          step={100}
+          precision={2}
+          prefix="R$"
+          decimalSeparator=","
+          placeholder="Novo salário"
+          value={amount}
+          onChange={setAmount}
+          style={{ width: 170 }}
+        />
+        <span className="muted">a partir de</span>
+        <DatePicker
+          picker="month"
+          format="MMM/YYYY"
+          allowClear={false}
+          value={month}
+          onChange={(v) => v && setMonth(v)}
+        />
+        <Button
+          type="primary"
+          disabled={amount == null}
+          loading={saveMutation.isPending}
+          onClick={() => saveMutation.mutate()}
+        >
+          Salvar
+        </Button>
+      </Space>
+      {salaries.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          {salaries.map((s) => (
+            <Row
+              key={s.id}
+              justify="space-between"
+              align="middle"
+              style={{ padding: "2px 0", maxWidth: 420 }}
+            >
+              <span>
+                desde {formatMonth(s.start_month)}: <b className="num">{formatMoney(s.amount)}</b>
+              </span>
+              <Popconfirm
+                title="Remover esse salário?"
+                onConfirm={() => removeMutation.mutate(s.id)}
+              >
+                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+              </Popconfirm>
+            </Row>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

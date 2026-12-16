@@ -1,0 +1,490 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  Button,
+  Card,
+  DatePicker,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Segmented,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+} from "antd";
+import { CheckOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { Line } from "@ant-design/plots";
+import dayjs, { type Dayjs } from "dayjs";
+import { planningApi } from "../api/planning";
+import type { FutureMonth, PlannedItem, TransactionDirection } from "../api/types";
+import { useAccounts } from "../context/AccountContext";
+import { PageHeader } from "../components/PageHeader";
+import { formatMoney, formatMoneyCompact } from "../components/Money";
+import { formatMonth } from "../utils/budgets";
+
+const HORIZONS = [
+  { label: "1 ano", value: 12 },
+  { label: "2 anos", value: 24 },
+  { label: "3 anos", value: 36 },
+  { label: "5 anos", value: 60 },
+];
+const SHADES = ["#0f172a", "#475569", "#94a3b8", "#cbd5e1", "#64748b", "#1e293b"];
+
+interface PlannedFormValues {
+  account_id: string;
+  direction: TransactionDirection;
+  description: string;
+  amount: number;
+  date: Dayjs;
+  yearly: boolean;
+}
+
+/**
+ * "Futuro": every account month by month ahead (verbas, salary, recurring
+ * bills, installments, estimated yield and planned items, from
+ * /dashboard/future), the planned items themselves, and "dá pra fazer?": can
+ * a given expense come out of a budget in a given month without leaving it
+ * negative at any point after?
+ */
+export function FuturePage() {
+  const { accounts } = useAccounts();
+  const queryClient = useQueryClient();
+  const [horizon, setHorizon] = useState(24);
+  const [editing, setEditing] = useState<PlannedItem | "new" | null>(null);
+  const [form] = Form.useForm<PlannedFormValues>();
+
+  const futureQuery = useQuery({
+    queryKey: ["dashboard", "future", horizon],
+    queryFn: () => planningApi.future(horizon),
+  });
+  const plannedQuery = useQuery({ queryKey: ["planned"], queryFn: planningApi.planned });
+  const months = futureQuery.data ?? [];
+  const planned = plannedQuery.data ?? [];
+  const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+  const remainderId = accounts.find((a) => a.receives_remainder)?.id;
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["planned"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+  };
+
+  const open = (item: PlannedItem | "new") => {
+    form.resetFields();
+    form.setFieldsValue(
+      item === "new"
+        ? {
+            account_id: remainderId ?? accounts[0]?.id,
+            direction: "expense",
+            yearly: false,
+            date: dayjs().add(1, "month"),
+          }
+        : {
+            account_id: item.account_id,
+            direction: item.direction,
+            description: item.description,
+            amount: Number(item.amount),
+            date: dayjs(item.date),
+            yearly: item.yearly,
+          },
+    );
+    setEditing(item);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: (values: PlannedFormValues) => {
+      const body = {
+        direction: values.direction,
+        description: values.description.trim(),
+        amount: values.amount.toFixed(2),
+        date: values.date.format("YYYY-MM-DD"),
+        yearly: values.yearly,
+      };
+      return editing === "new"
+        ? planningApi.createPlanned({ ...body, account_id: values.account_id })
+        : planningApi.updatePlanned(editing!.id, body);
+    },
+    onSuccess: () => {
+      refresh();
+      setEditing(null);
+    },
+  });
+  const removeMutation = useMutation({ mutationFn: planningApi.removePlanned, onSuccess: refresh });
+  const confirmMutation = useMutation({
+    mutationFn: (id: string) => planningApi.confirmPlanned(id),
+    onSuccess: refresh,
+  });
+
+  const chartData = useMemo(
+    () =>
+      months.flatMap((m) =>
+        m.accounts.map((a) => ({
+          month: formatMonth(m.month),
+          account: accountName.get(a.account_id) ?? "",
+          balance: Number(a.balance),
+        })),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [months, accounts],
+  );
+
+  const columns = [
+    {
+      title: "Mês",
+      dataIndex: "month",
+      fixed: "left" as const,
+      width: 90,
+      render: (m: string) => <b>{formatMonth(m)}</b>,
+    },
+    {
+      title: "Salário",
+      align: "right" as const,
+      width: 120,
+      render: (_: unknown, m: FutureMonth) =>
+        m.salary == null ? (
+          <span className="muted">—</span>
+        ) : (
+          <span className="num">{formatMoney(m.salary)}</span>
+        ),
+    },
+    ...accounts.map((account) => ({
+      title: (
+        <span className="budget-name">
+          <span className="dot" style={{ background: account.color }} />
+          {account.name}
+        </span>
+      ),
+      align: "right" as const,
+      render: (_: unknown, m: FutureMonth) => {
+        const row = m.accounts.find((a) => a.account_id === account.id);
+        if (!row) return null;
+        const negative = Number(row.balance) < 0;
+        return (
+          <div>
+            <Tooltip
+              title={
+                <div>
+                  <div>Verba: {formatMoney(row.allocation)}</div>
+                  {Number(row.yield_amount) > 0 && (
+                    <div>Rendimento: {formatMoney(row.yield_amount)}</div>
+                  )}
+                  {Number(row.flows) !== 0 && (
+                    <div>Contas e parcelas: {formatMoney(row.flows)}</div>
+                  )}
+                  <div>Com devedor: {formatMoney(row.balance_with_debt)}</div>
+                </div>
+              }
+            >
+              <span
+                className="num"
+                style={negative ? { color: "#dc2626", fontWeight: 600 } : undefined}
+              >
+                {formatMoney(row.balance)}
+              </span>
+            </Tooltip>
+            {row.planned.map((p) => (
+              <div key={`${p.planned_id}-${p.date}`} className="future-planned">
+                {p.description} {Number(p.amount) > 0 ? "+" : "−"}
+                {formatMoney(Math.abs(Number(p.amount)))}
+              </div>
+            ))}
+          </div>
+        );
+      },
+    })),
+    {
+      title: "Total",
+      align: "right" as const,
+      width: 130,
+      render: (_: unknown, m: FutureMonth) => (
+        <b className="num" style={Number(m.total_balance) < 0 ? { color: "#dc2626" } : undefined}>
+          {formatMoney(m.total_balance)}
+        </b>
+      ),
+    },
+  ];
+
+  return (
+    <div>
+      <PageHeader
+        title="Futuro"
+        subtitle="Cada verba mês a mês: verbas do salário, contas fixas, parcelas, rendimento estimado e os gastos e ganhos planejados. Planejados só entram na projeção — não viram dívida."
+        actions={
+          <>
+            <Segmented
+              options={HORIZONS}
+              value={horizon}
+              onChange={(v) => setHorizon(v as number)}
+            />
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => open("new")}
+              disabled={accounts.length === 0}
+            >
+              Planejar
+            </Button>
+          </>
+        }
+      />
+
+      <div className="future-top">
+        <Simulator months={months} defaultAccount={remainderId ?? accounts[0]?.id} />
+        <Card
+          title="Saldo projetado por verba"
+          size="small"
+          className="fill-card"
+          styles={{ body: { height: 260 } }}
+        >
+          {months.length > 0 && (
+            <Line
+              data={chartData}
+              xField="month"
+              yField="balance"
+              colorField="account"
+              autoFit
+              scale={{ color: { range: SHADES } }}
+              style={{ lineWidth: 2 }}
+              axis={{
+                y: {
+                  labelFormatter: (v: number) => formatMoneyCompact(v),
+                  grid: true,
+                  gridLineDash: [3, 3],
+                },
+                x: { line: false, tick: false, labelAutoHide: true },
+              }}
+              legend={{ color: { position: "top", layout: { justifyContent: "flex-end" } } }}
+              tooltip={{ items: [{ channel: "y", valueFormatter: (v: number) => formatMoney(v) }] }}
+            />
+          )}
+        </Card>
+      </div>
+
+      <Card title="Planejados" size="small" style={{ marginBottom: 12 }}>
+        {planned.length === 0 ? (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="Nada planejado — viagens, mudança, 13º, PPR… clique em Planejar"
+          />
+        ) : (
+          planned.map((item) => (
+            <div key={item.id} className="mini-row">
+              <div style={{ minWidth: 0 }}>
+                <div className="mini-row__title">
+                  {item.description} {item.yearly && <Tag bordered={false}>todo ano</Tag>}
+                </div>
+                <div className="mini-row__meta">
+                  {dayjs(item.date).format(item.yearly ? "DD [de] MMMM" : "DD/MM/YYYY")} ·{" "}
+                  {accountName.get(item.account_id)}
+                  {item.confirmed_through &&
+                    ` · confirmado até ${dayjs(item.confirmed_through).format("MM/YYYY")}`}
+                </div>
+              </div>
+              <Space size={4}>
+                <span
+                  className="mini-row__amount"
+                  style={item.direction === "income" ? { color: "#16a34a" } : undefined}
+                >
+                  {item.direction === "income" ? "+" : "−"}
+                  {formatMoney(item.amount)}
+                </span>
+                <Popconfirm
+                  title="Aconteceu?"
+                  description="Lança a transação de verdade com esse valor e tira esta ocorrência da projeção."
+                  onConfirm={() => confirmMutation.mutate(item.id)}
+                >
+                  <Tooltip title="Confirmar (virou transação)">
+                    <Button type="text" size="small" icon={<CheckOutlined />} />
+                  </Tooltip>
+                </Popconfirm>
+                <Button type="text" size="small" onClick={() => open(item)}>
+                  Editar
+                </Button>
+                <Popconfirm
+                  title="Excluir planejado?"
+                  onConfirm={() => removeMutation.mutate(item.id)}
+                >
+                  <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+                </Popconfirm>
+              </Space>
+            </div>
+          ))
+        )}
+      </Card>
+
+      <Card title="Mês a mês" size="small" styles={{ body: { padding: 0 } }}>
+        <Table
+          size="small"
+          rowKey="month"
+          loading={futureQuery.isLoading}
+          dataSource={months}
+          columns={columns}
+          pagination={false}
+          scroll={{ x: "max-content", y: 520 }}
+          sticky
+        />
+      </Card>
+
+      <Modal
+        title={editing === "new" ? "Novo planejado" : "Editar planejado"}
+        open={editing !== null}
+        onCancel={() => setEditing(null)}
+        onOk={() => form.submit()}
+        confirmLoading={saveMutation.isPending}
+      >
+        <Form form={form} layout="vertical" onFinish={(values) => saveMutation.mutate(values)}>
+          <Form.Item name="direction">
+            <Segmented<TransactionDirection>
+              block
+              options={[
+                { label: "Gasto planejado", value: "expense" },
+                { label: "Ganho previsto", value: "income" },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name="description"
+            label="Descrição"
+            rules={[{ required: true, whitespace: true }]}
+          >
+            <Input placeholder="Ex: Viagem para o Japão, PPR, entrada do apê" />
+          </Form.Item>
+          <Space size={12} align="start">
+            <Form.Item name="amount" label="Valor" rules={[{ required: true }]}>
+              <InputNumber<number>
+                min={0.01}
+                step={100}
+                precision={2}
+                prefix="R$"
+                decimalSeparator=","
+                style={{ width: 180 }}
+              />
+            </Form.Item>
+            <Form.Item name="date" label="Data" rules={[{ required: true }]}>
+              <DatePicker format="DD/MM/YYYY" allowClear={false} />
+            </Form.Item>
+          </Space>
+          <Form.Item name="account_id" label="Verba" rules={[{ required: true }]}>
+            <Select
+              disabled={editing !== "new"}
+              options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+            />
+          </Form.Item>
+          <Form.Item
+            name="yearly"
+            label="Repete todo ano"
+            valuePropName="checked"
+            tooltip="Para 13º, PPR, IPVA… cai no mesmo dia todo ano."
+          >
+            <Switch />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+/** "Dá pra fazer?": take `amount` out of an account in a month and check every month after. */
+function Simulator({ months, defaultAccount }: { months: FutureMonth[]; defaultAccount?: string }) {
+  const { accounts } = useAccounts();
+  const [accountId, setAccountId] = useState<string | undefined>(undefined);
+  const [amount, setAmount] = useState<number | null>(null);
+  const [month, setMonth] = useState<Dayjs>(dayjs().add(3, "month"));
+  const account = accountId ?? defaultAccount;
+
+  let result: React.ReactNode = null;
+  if (account && amount && months.length > 0) {
+    const series = months.map((m) => ({
+      month: m.month,
+      balance: Number(m.accounts.find((a) => a.account_id === account)?.balance ?? 0),
+    }));
+    const target = month.format("YYYY-MM");
+    const start = series.findIndex((p) => p.month === target);
+    // Lowest balance from month k to the end of the horizon, minus the expense.
+    const worstFrom = (k: number) => {
+      let low = { month: series[k].month, balance: series[k].balance };
+      for (let j = k; j < series.length; j++) if (series[j].balance < low.balance) low = series[j];
+      return { ...low, balance: low.balance - amount };
+    };
+    if (start === -1) {
+      result = <Alert type="info" showIcon message="Escolha um mês dentro do horizonte acima." />;
+    } else {
+      const worst = worstFrom(start);
+      if (worst.balance >= 0) {
+        result = (
+          <Alert
+            type="success"
+            showIcon
+            message={`Dá: depois do gasto, o menor saldo até ${formatMonth(series[series.length - 1].month)} fica em ${formatMoney(worst.balance)} (${formatMonth(worst.month)}).`}
+          />
+        );
+      } else {
+        let first = -1;
+        for (let k = start + 1; k < series.length; k++) {
+          if (worstFrom(k).balance >= 0) {
+            first = k;
+            break;
+          }
+        }
+        result = (
+          <Alert
+            type="warning"
+            showIcon
+            message={`Em ${formatMonth(target)} não: a verba ficaria em ${formatMoney(worst.balance)} em ${formatMonth(worst.month)}.`}
+            description={
+              first === -1
+                ? "Não cabe dentro do horizonte — aumente o horizonte ou a verba."
+                : `Primeiro mês em que cabe: ${formatMonth(series[first].month)}.`
+            }
+          />
+        );
+      }
+    }
+  }
+
+  return (
+    <Card title="Dá pra fazer?" size="small" className="fill-card">
+      <Space orientation="vertical" size={10} style={{ width: "100%" }}>
+        <Space wrap>
+          <Select
+            value={account}
+            onChange={setAccountId}
+            options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+            style={{ width: 150 }}
+          />
+          <InputNumber<number>
+            min={0.01}
+            step={500}
+            precision={2}
+            prefix="R$"
+            decimalSeparator=","
+            placeholder="Valor"
+            value={amount}
+            onChange={setAmount}
+            style={{ width: 160 }}
+          />
+          <DatePicker
+            picker="month"
+            format="MMM/YYYY"
+            allowClear={false}
+            value={month}
+            onChange={(v) => v && setMonth(v)}
+          />
+        </Space>
+        {result ?? (
+          <span className="muted">
+            Ex.: uma viagem de R$ 22.000 na Metas em abril — eu olho se ela continua no positivo em
+            todos os meses depois.
+          </span>
+        )}
+      </Space>
+    </Card>
+  );
+}

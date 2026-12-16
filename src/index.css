@@ -110,6 +110,10 @@ body {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.dashboard__row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .fill-card {
   height: 100%;
   display: flex;
@@ -271,6 +275,27 @@ body {
   color: #475569;
 }
 
+/* ── Future ────────────────────────────────────────────────────────────── */
+
+.future-top {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.future-planned {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .future-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── Filters ───────────────────────────────────────────────────────────── */
 
 .filter-bar {
@@ -326,7 +351,8 @@ body {
   }
 
   .dashboard__row--wide,
-  .dashboard__row--4 {
+  .dashboard__row--4,
+  .dashboard__row--3 {
     grid-template-columns: minmax(0, 1fr);
   }
 

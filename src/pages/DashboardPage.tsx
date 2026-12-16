@@ -6,8 +6,10 @@ import dayjs from "dayjs";
 import { budgetsApi } from "../api/budgets";
 import { dashboardApi } from "../api/dashboard";
 import { recurrencesApi } from "../api/recurrences";
-import type { Account, Budget } from "../api/types";
+import { planningApi } from "../api/planning";
+import type { Account, Budget, FutureMonth } from "../api/types";
 import { recoveryText } from "../components/BudgetBits";
+import { formatMonth } from "../utils/budgets";
 import { useAccounts } from "../context/AccountContext";
 import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
@@ -46,7 +48,30 @@ export function DashboardPage({ period }: { period: Period }) {
     queryKey: ["dashboard", "budgets"],
     queryFn: budgetsApi.overview,
   });
-  const budgets = budgetsQuery.data?.budgets ?? [];
+  // A period past this month shows that month projected: balances at its end
+  // (from /dashboard/future) instead of today's, and what is planned for it.
+  const currentMonth = dayjs().startOf("month");
+  const futureTarget = periodRange.from.isAfter(currentMonth.endOf("month"))
+    ? periodRange.to.startOf("month")
+    : null;
+  const monthsAhead = futureTarget ? futureTarget.diff(currentMonth, "month") : 0;
+  const futureQuery = useQuery({
+    queryKey: ["dashboard", "future", monthsAhead],
+    queryFn: () => planningApi.future(monthsAhead),
+    enabled: futureTarget !== null,
+  });
+  const futureMonth = futureTarget ? futureQuery.data?.[futureQuery.data.length - 1] : undefined;
+  const budgets = (budgetsQuery.data?.budgets ?? []).map((b) => {
+    const row = futureMonth?.accounts.find((a) => a.account_id === b.account_id);
+    if (!row) return b;
+    return {
+      ...b,
+      balance: row.balance,
+      balance_with_debt: row.balance_with_debt,
+      committed: String(Number(row.balance) - Number(row.balance_with_debt)),
+      monthly_amount: row.allocation,
+    };
+  });
   const budgetById = new Map(budgets.map((b) => [b.account_id, b]));
   const inScope = scopeId ? budgets.filter((b) => b.account_id === scopeId) : budgets;
   const sum = (pick: (b: Budget) => string) =>
@@ -110,7 +135,7 @@ export function DashboardPage({ period }: { period: Period }) {
   });
   const loading = budgetsQuery.isLoading;
   const negativeCount = inScope.filter((b) => Number(b.balance) < 0).length;
-  const salary = budgetsQuery.data?.monthly_salary;
+  const salary = futureMonth ? futureMonth.salary : budgetsQuery.data?.monthly_salary;
 
   const rows = accounts.map((account) => ({ account, budget: budgetById.get(account.id) }));
 
@@ -118,7 +143,9 @@ export function DashboardPage({ period }: { period: Period }) {
     <div className="dashboard">
       <Card size="small" className="summary-card">
         <div className="summary-card__item summary-card__item--title">
-          <div className="summary-card__label">Mostrando</div>
+          <div className="summary-card__label">
+            {futureTarget ? `Projeção para o fim de ${futureTarget.format("MMM/YY")}` : "Mostrando"}
+          </div>
           <div className="summary-card__scope">
             {scopeAccount ? (
               <>
@@ -292,9 +319,15 @@ export function DashboardPage({ period }: { period: Period }) {
         </Card>
       </div>
 
-      <div className="dashboard__row dashboard__row--4">
-        <CashFlowCard accountId={scopeId} dateFrom={periodFrom} dateTo={periodTo} />
-        <ExpensesStructureCard accountId={scopeId} dateFrom={periodFrom} dateTo={periodTo} />
+      <div className={`dashboard__row ${futureMonth ? "dashboard__row--3" : "dashboard__row--4"}`}>
+        {futureMonth ? (
+          <FutureMonthCards month={futureMonth} scopeId={scopeId} />
+        ) : (
+          <>
+            <CashFlowCard accountId={scopeId} dateFrom={periodFrom} dateTo={periodTo} />
+            <ExpensesStructureCard accountId={scopeId} dateFrom={periodFrom} dateTo={periodTo} />
+          </>
+        )}
         <Card title="Compromissos futuros" size="small" className="fill-card">
           {commitmentsQuery.isLoading ? (
             <Skeleton active />
@@ -316,7 +349,7 @@ export function DashboardPage({ period }: { period: Period }) {
             ))
           )}
         </Card>
-        <LastTransactionsCard accountId={scopeId} />
+        {!futureMonth && <LastTransactionsCard accountId={scopeId} />}
       </div>
     </div>
   );
@@ -357,5 +390,72 @@ function SummaryItem({
         </div>
       )}
     </div>
+  );
+}
+
+/** A future month instead of the realized cards: what lands in the scope
+ * (budgets, estimated yield), what leaves (bills, installments) and the
+ * planned items, from /dashboard/future. */
+function FutureMonthCards({ month, scopeId }: { month: FutureMonth; scopeId: string | null }) {
+  const { accounts } = useAccounts();
+  const name = new Map(accounts.map((a) => [a.id, a.name]));
+  const rows = month.accounts.filter((a) => !scopeId || a.account_id === scopeId);
+  const add = (pick: (r: (typeof rows)[number]) => string) =>
+    rows.reduce((t, r) => t + Number(pick(r)), 0);
+  const planned = rows.flatMap((r) =>
+    r.planned.map((p) => ({ ...p, account: name.get(r.account_id) ?? "" })),
+  );
+  const plannedNet = planned.reduce((t, p) => t + Number(p.amount), 0);
+  const line = (label: string, value: number) => (
+    <div className="mini-row">
+      <span className="mini-row__title">{label}</span>
+      <span className="mini-row__amount" style={value < 0 ? { color: "#dc2626" } : undefined}>
+        {formatMoney(value)}
+      </span>
+    </div>
+  );
+  return (
+    <>
+      <Card title={`Previsto em ${formatMonth(month.month)}`} size="small" className="fill-card">
+        {month.salary != null && line("Salário do mês", Number(month.salary))}
+        {line(
+          "Verbas que entram",
+          add((r) => r.allocation),
+        )}
+        {add((r) => r.yield_amount) > 0 &&
+          line(
+            "Rendimento estimado",
+            add((r) => r.yield_amount),
+          )}
+        {line(
+          "Contas e parcelas",
+          add((r) => r.flows),
+        )}
+        {planned.length > 0 && line("Planejados", plannedNet)}
+      </Card>
+      <Card title="Planejados no mês" size="small" className="fill-card">
+        {planned.length === 0 ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nada planejado para este mês" />
+        ) : (
+          planned.map((p) => (
+            <div key={`${p.planned_id}-${p.date}`} className="mini-row">
+              <div style={{ minWidth: 0 }}>
+                <div className="mini-row__title">{p.description}</div>
+                <div className="mini-row__meta">
+                  {dayjs(p.date).format("DD [de] MMM")} · {p.account}
+                </div>
+              </div>
+              <span
+                className="mini-row__amount"
+                style={Number(p.amount) > 0 ? { color: "#16a34a" } : undefined}
+              >
+                {Number(p.amount) > 0 ? "+" : "−"}
+                {formatMoney(Math.abs(Number(p.amount)))}
+              </span>
+            </div>
+          ))
+        )}
+      </Card>
+    </>
   );
 }

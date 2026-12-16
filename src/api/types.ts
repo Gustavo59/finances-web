@@ -5,6 +5,10 @@ export interface Account {
   name: string;
   color: string;
   icon: string | null;
+  /** Gets the salary minus every other account's budget (one account at most). */
+  receives_remainder: boolean;
+  /** Estimated yield in percent a month, projection only (e.g. "0.800"). */
+  monthly_yield: string | null;
 }
 
 export type AccountInput = Omit<Account, "id">;
@@ -253,4 +257,51 @@ export interface AccountGoals {
   free_share: string;
   free_amount: string;
   goals: GoalProgress[];
+}
+
+/** The net salary from `start_month` (YYYY-MM-01) on; a month's salary funds the next month's budgets. */
+export interface Salary {
+  id: string;
+  start_month: string;
+  amount: string;
+}
+
+/** A planned future expense/income (projection only, never debt); `yearly` repeats it every year. */
+export interface PlannedItem {
+  id: string;
+  account_id: string;
+  direction: TransactionDirection;
+  description: string;
+  amount: string;
+  date: string;
+  yearly: boolean;
+  confirmed_through: string | null;
+}
+
+export type PlannedItemInput = Omit<PlannedItem, "id" | "confirmed_through">;
+
+export interface FuturePlanned {
+  planned_id: string;
+  description: string;
+  date: string;
+  /** Signed: positive income, negative expense. */
+  amount: string;
+}
+
+export interface FutureAccountMonth {
+  account_id: string;
+  balance: string;
+  balance_with_debt: string;
+  allocation: string;
+  yield_amount: string;
+  /** Net of transactions and recurring bills/income in the month. */
+  flows: string;
+  planned: FuturePlanned[];
+}
+
+export interface FutureMonth {
+  month: string;
+  salary: string | null;
+  total_balance: string;
+  accounts: FutureAccountMonth[];
 }

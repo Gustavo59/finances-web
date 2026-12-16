@@ -6,6 +6,7 @@ import {
   DashboardOutlined,
   PlusOutlined,
   FundProjectionScreenOutlined,
+  HistoryOutlined,
   AimOutlined,
   RetweetOutlined,
   SwapOutlined,
@@ -24,6 +25,7 @@ import { CategoriesPage } from "./pages/CategoriesPage";
 import { RecurringPage } from "./pages/RecurringPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { FuturePage } from "./pages/FuturePage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { AddTransactionModal } from "./components/AddTransactionModal";
 import { TransferModal } from "./components/TransferModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
@@ -57,6 +59,7 @@ const NAV_ITEMS = [
     icon: <UploadOutlined />,
     label: <Link to="/import-invoice">Importar fatura</Link>,
   },
+  { key: "/history", icon: <HistoryOutlined />, label: <Link to="/history">Histórico</Link> },
   { key: "/categories", icon: <TagsOutlined />, label: <Link to="/categories">Categorias</Link> },
 ];
 
@@ -127,6 +130,7 @@ function App() {
             <Route path="/recurring" element={<RecurringPage />} />
             <Route path="/goals" element={<GoalsPage />} />
             <Route path="/future" element={<FuturePage />} />
+            <Route path="/history" element={<HistoryPage />} />
           </Routes>
         </Layout.Content>
       </Layout>

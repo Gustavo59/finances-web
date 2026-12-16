@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Histórico (`/history`): past records brought from other apps (the Wallet by BudgetBakers Records list as PDF) and old invoices, for reference only — never in balances, budgets, debts or projections. Year totals (in, out, result), out by month (click a month to see only it), out by category, the records with account/category filters, and the imports, each removable. "Importar" previews the file (Wallet: checked against its own day totals) before saving.
+
 ## [0.13.0] - 2026-12-16
 
 ### Changed

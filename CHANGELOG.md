@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Futuro: a 10-year horizon, to see plans as far as 2032 and beyond.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

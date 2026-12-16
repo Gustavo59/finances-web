@@ -34,6 +34,7 @@ const HORIZONS = [
   { label: "2 anos", value: 24 },
   { label: "3 anos", value: 36 },
   { label: "5 anos", value: 60 },
+  { label: "10 anos", value: 120 },
 ];
 const SHADES = ["#0f172a", "#475569", "#94a3b8", "#cbd5e1", "#64748b", "#1e293b"];
 

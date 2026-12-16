@@ -459,7 +459,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
               <Alert
                 type="success"
                 showIcon
-                message="Todos os dias batem com os totais do próprio Wallet."
+                title="Todos os dias batem com os totais do próprio Wallet."
               />
             )
           ) : (

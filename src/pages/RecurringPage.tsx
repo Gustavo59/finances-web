@@ -206,9 +206,9 @@ export function RecurringPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 500 }}>{r.description}</div>
                   <Space size={4} wrap style={{ marginTop: 2 }}>
-                    {account && <Tag color={account.color}>{account.name}</Tag>}
+                    {account && <Tag bordered={false}>{account.name}</Tag>}
                     {category && (
-                      <Tag color={category.color}>
+                      <Tag bordered={false}>
                         {sub ? `${category.name} › ${sub.name}` : category.name}
                       </Tag>
                     )}
@@ -217,13 +217,13 @@ export function RecurringPage() {
                       {r.end_month ? ` até ${formatMonth(r.end_month)}` : ""}
                     </Tag>
                     {r.next_date ? (
-                      <Tag color="blue">próximo: {dayjs(r.next_date).format("DD/MM/YYYY")}</Tag>
+                      <Tag bordered={false}>próximo: {dayjs(r.next_date).format("DD/MM/YYYY")}</Tag>
                     ) : (
                       <Tag>encerrada</Tag>
                     )}
                   </Space>
                 </div>
-                <Money value={r.direction === "expense" ? `-${r.amount}` : r.amount} colorize />
+                <Money value={r.direction === "expense" ? `-${r.amount}` : r.amount} flow />
                 <Popconfirm
                   title="Excluir recorrência?"
                   description="Para de lançar. As transações já lançadas continuam."

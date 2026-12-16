@@ -84,8 +84,6 @@ export function InstallmentsPage() {
                     width: 42,
                     height: 42,
                     fontSize: 18,
-                    background: done ? "#dcfce7" : "#e0edff",
-                    color: done ? "#16a34a" : "#1677ff",
                   }}
                 >
                   {done ? <CheckOutlined /> : <CreditCardOutlined />}
@@ -94,7 +92,7 @@ export function InstallmentsPage() {
                   <div style={{ fontWeight: 600 }}>
                     {purchase.description}
                     {purchase.settled_on && (
-                      <Tag color="green" bordered={false} style={{ marginLeft: 8 }}>
+                      <Tag bordered={false} style={{ marginLeft: 8 }}>
                         quitado em {dayjs(purchase.settled_on).format("DD/MM/YYYY")}
                       </Tag>
                     )}
@@ -111,7 +109,7 @@ export function InstallmentsPage() {
                   <Progress
                     percent={Math.round((paidCount / purchase.installment_count) * 100)}
                     format={() => `${paidCount}/${purchase.installment_count}`}
-                    status={done ? "success" : "normal"}
+                    strokeColor="#334155"
                     size="small"
                   />
                 </div>
@@ -121,9 +119,7 @@ export function InstallmentsPage() {
                     description="As parcelas que faltam saem da verba hoje e deixam de ser comprometidas. Dá para desfazer."
                     onConfirm={() => settleMutation.mutate(purchase.id)}
                   >
-                    <Button type="primary" ghost size="small">
-                      Quitar
-                    </Button>
+                    <Button size="small">Quitar</Button>
                   </Popconfirm>
                 )}
                 {purchase.settled_on && (

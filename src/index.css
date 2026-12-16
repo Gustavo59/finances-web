@@ -31,8 +31,7 @@ body {
   display: grid;
   place-items: center;
   font-size: 18px;
-  background: linear-gradient(135deg, #1677ff, #722ed1);
-  box-shadow: 0 6px 16px rgba(22, 119, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .app-brand__name {
@@ -85,100 +84,13 @@ body {
   max-width: 720px;
 }
 
-/* ── Account tiles ─────────────────────────────────────────────────────── */
-
-.accounts-overview {
-  display: grid;
-  /* auto-fit (not auto-fill): with only a handful of accounts, auto-fill
-     keeps the extra empty tracks it would need for a full row, leaving
-     visible dead space — auto-fit collapses those to 0 so the existing
-     tiles' 1fr actually absorbs the remaining width. */
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-}
-
-/* A white card tinted with the account's color (--tile-color) instead of a
-   solid block of it: saturated colors stay readable and calm. */
-.account-tile {
-  --tile-color: #1677ff;
-  position: relative;
-  display: block;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  border: 1px solid #e6e9f0;
-  border-radius: 12px;
-  padding: 12px 14px 12px 18px;
-  overflow: hidden;
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--tile-color) 12%, transparent),
-      transparent 70%
-    ),
-    #fff;
-  color: #0f172a;
-  font: inherit;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.account-tile::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--tile-color);
-}
-
-.account-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-}
-
-.account-tile--selected {
-  border-color: var(--tile-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tile-color) 22%, transparent);
-}
-
-.account-tile__name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 13px;
-  color: #475569;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.account-tile__balance {
-  margin-top: 4px;
-  font-weight: 700;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
-
-.account-tile__balance--negative {
-  color: #dc2626;
-}
-
-.account-tile__debt {
-  font-size: 12px;
-  color: #64748b;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ── Dashboard ─────────────────────────────────────────────────────────── */
 
 /* Fills the window exactly (header 56px + content margins) so nothing needs
    page-level scrolling; each card's body scrolls on its own if it must. */
 .dashboard {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 12px;
   height: calc(100vh - 56px - 32px);
   min-height: 640px;
@@ -190,12 +102,12 @@ body {
   min-height: 0;
 }
 
-.dashboard__row--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.dashboard__row--wide {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 }
 
-.dashboard__row--2 {
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+.dashboard__row--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .fill-card {
@@ -251,6 +163,69 @@ body {
   margin-top: 2px;
 }
 
+.summary-card__value--small {
+  font-size: 18px;
+}
+
+.summary-card__scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 4px;
+}
+
+.summary-card__link {
+  cursor: pointer;
+  color: #475569;
+}
+
+.summary-card__link:hover {
+  color: #0f172a;
+}
+
+/* ── Budgets table ─────────────────────────────────────────────────────── */
+
+.budget-row {
+  cursor: pointer;
+}
+
+.budget-row--active > td {
+  background: #f1f5f9 !important;
+  font-weight: 600;
+}
+
+.budget-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.budget-total td {
+  font-weight: 700;
+  background: #fafbfc;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  color: #94a3b8;
+}
+
 .mini-row {
   display: flex;
   align-items: center;
@@ -292,6 +267,8 @@ body {
   place-items: center;
   flex-shrink: 0;
   font-size: 15px;
+  background: #f1f5f9;
+  color: #475569;
 }
 
 /* ── Filters ───────────────────────────────────────────────────────────── */
@@ -348,8 +325,8 @@ body {
     grid-template-rows: none;
   }
 
-  .dashboard__row--3,
-  .dashboard__row--2 {
+  .dashboard__row--wide,
+  .dashboard__row--4 {
     grid-template-columns: minmax(0, 1fr);
   }
 

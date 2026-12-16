@@ -18,7 +18,8 @@ export function LastTransactionsCard({
   accountId,
   style,
 }: {
-  accountId: string;
+  /** null: every account (the overview). */
+  accountId: string | null;
   style?: CSSProperties;
 }) {
   const { data: transactions, isLoading } = useQuery({
@@ -26,7 +27,7 @@ export function LastTransactionsCard({
     // Up to today: future installments belong in "Compromissos futuros", not here.
     queryFn: () =>
       transactionsApi.list({
-        account_id: accountId,
+        account_id: accountId ?? undefined,
         date_to: dayjs().format("YYYY-MM-DD"),
         limit: 5,
       }),
@@ -42,11 +43,11 @@ export function LastTransactionsCard({
       ) : (
         transactions.map((transaction) => {
           const category = categories?.find((c) => c.id === transaction.category_id);
-          const color = transaction.transfer_id ? "#722ed1" : (category?.color ?? "#94a3b8");
+
           return (
             <div key={transaction.id} className="mini-row">
               <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                <div className="icon-bubble" style={{ background: `${color}1f`, color }}>
+                <div className="icon-bubble">
                   {transaction.transfer_id ? "⇄" : (category?.icon ?? "•")}
                 </div>
                 <div style={{ minWidth: 0 }}>
@@ -58,9 +59,6 @@ export function LastTransactionsCard({
                   <div className="mini-row__meta">
                     {dayjs(transaction.date).format("DD [de] MMM")}
                     {category && transaction.note ? ` · ${category.name}` : ""}
-                    {transaction.installment_number
-                      ? ` · ${transaction.installment_number}ª parcela`
-                      : ""}
                   </div>
                 </div>
               </div>
@@ -71,7 +69,7 @@ export function LastTransactionsCard({
                       ? `-${transaction.amount}`
                       : transaction.amount
                   }
-                  colorize
+                  flow
                 />
               </span>
             </div>

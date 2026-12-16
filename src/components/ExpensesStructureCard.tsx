@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, Col, Empty, Row, Skeleton } from "antd";
+import { Card, Empty, Skeleton } from "antd";
 import { Pie } from "@ant-design/plots";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
+
+const RAMP = ["#0f172a", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1"];
 
 /** This period's expenses broken down by category ("Gastos por categoria") —
  * a donut chart plus a legend list with amounts, mirroring Wallet's
@@ -22,7 +24,8 @@ export function ExpensesStructureCard({
   dateTo,
   style,
 }: {
-  accountId: string;
+  /** null: every account (the overview). */
+  accountId: string | null;
   dateFrom: string;
   dateTo: string;
   style?: CSSProperties;
@@ -33,7 +36,13 @@ export function ExpensesStructureCard({
   });
 
   const items = data?.items ?? [];
-  const chartData = items.map((item) => ({ ...item, total: Number(item.total) }));
+  // One calm slate ramp by rank instead of every category's own color.
+  const shade = (i: number) => RAMP[Math.min(i, RAMP.length - 1)];
+  const chartData = items.map((item, i) => ({
+    ...item,
+    color: shade(i),
+    total: Number(item.total),
+  }));
 
   return (
     <Card title="Gastos por categoria" size="small" className="fill-card" style={style}>
@@ -45,23 +54,23 @@ export function ExpensesStructureCard({
           description="Nenhum gasto categorizado neste período"
         />
       ) : (
-        <Row gutter={16} align="middle">
-          <Col span={12}>
+        <div>
+          <div>
             <Pie
               data={chartData}
               angleField="total"
               colorField="color"
               scale={{ color: { type: "identity" } }}
               innerRadius={0.68}
-              height={170}
+              height={130}
               style={{ stroke: "#fff", lineWidth: 2 }}
               legend={false}
               tooltip={{
                 items: [{ field: "name" }, { field: "total", valueFormatter: formatMoney }],
               }}
             />
-          </Col>
-          <Col span={12}>
+          </div>
+          <div style={{ marginTop: 8 }}>
             {items.map((item) => (
               <div
                 key={item.category_id}
@@ -72,7 +81,7 @@ export function ExpensesStructureCard({
                     width: 10,
                     height: 10,
                     borderRadius: "50%",
-                    background: item.color,
+                    background: shade(items.indexOf(item)),
                     flexShrink: 0,
                   }}
                 />
@@ -84,8 +93,8 @@ export function ExpensesStructureCard({
                 </span>
               </div>
             ))}
-          </Col>
-        </Row>
+          </div>
+        </div>
       )}
     </Card>
   );

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Visão geral" shows every account at once by default: totals (balance, balance with debt, committed, monthly budgets vs. salary) and a "Verbas" table with each account's balance, balance with debt, monthly budget and when it's free of debt, plus a total row; cash flow, expenses, commitments (with the account), recent transactions and the projection cover all accounts (finances-api 0.9.0). Clicking a row narrows everything to that account, clicking it again (or "ver todas") goes back; the choice is remembered.
+
+### Changed
+
+- Much less color: neutral surfaces everywhere, the account's color only as a small dot, grey tags, a slate donut and projection chart, the sidebar's selected item as a subtle highlight, red only for negative amounts and green only for income (an expense in a list is no longer red).
+
 ## [0.9.0] - 2026-12-15
 
 ### Changed

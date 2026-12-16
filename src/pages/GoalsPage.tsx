@@ -203,7 +203,7 @@ export function GoalsPage() {
                           <>
                             <Progress
                               percent={Math.min(100, Math.round(Number(p.progress) * 1000) / 10)}
-                              status={p.forecast === "reached" ? "success" : "active"}
+                              strokeColor="#334155"
                               size="small"
                             />
                             <div style={{ fontSize: 12, color: "rgba(0,0,0,0.55)" }}>
@@ -214,9 +214,9 @@ export function GoalsPage() {
                                 Até {dayjs(goal.target_date).format("MMM/YYYY")}: precisa de{" "}
                                 <b>{formatMoney(p.required_monthly ?? 0)}/mês</b>{" "}
                                 {p.on_track ? (
-                                  <Tag color="green">no prazo</Tag>
+                                  <Tag bordered={false}>no prazo</Tag>
                                 ) : (
-                                  <Tag color="orange">atrasada</Tag>
+                                  <Tag bordered={false}>atrasada</Tag>
                                 )}
                               </div>
                             )}

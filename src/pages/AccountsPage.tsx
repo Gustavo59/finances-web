@@ -144,16 +144,21 @@ export function AccountsPage() {
               <div key={account.id} className="list-row" style={{ alignItems: "flex-start" }}>
                 <div
                   className="icon-bubble"
-                  style={{
-                    width: 40,
-                    height: 40,
-                    fontSize: 18,
-                    background: `${account.color}1f`,
-                    color: account.color,
-                    border: `2px solid ${account.color}`,
-                  }}
+                  style={{ width: 40, height: 40, fontSize: 17, position: "relative" }}
                 >
                   {account.icon ?? account.name.slice(0, 1).toUpperCase()}
+                  <span
+                    className="dot"
+                    style={{
+                      background: account.color,
+                      position: "absolute",
+                      right: 0,
+                      bottom: 1,
+                      width: 11,
+                      height: 11,
+                      border: "2px solid #fff",
+                    }}
+                  />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 500 }}>{account.name}</div>

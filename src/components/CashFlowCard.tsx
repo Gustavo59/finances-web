@@ -20,7 +20,8 @@ export function CashFlowCard({
   dateTo,
   style,
 }: {
-  accountId: string;
+  /** null: every account (the overview). */
+  accountId: string | null;
   dateFrom: string;
   dateTo: string;
   style?: CSSProperties;
@@ -66,7 +67,7 @@ export function CashFlowCard({
             <Progress
               percent={incomePercent}
               showInfo={false}
-              strokeColor="#22c55e"
+              strokeColor="#16a34a"
               size={{ height: 8 }}
             />
           </div>
@@ -81,7 +82,7 @@ export function CashFlowCard({
             <Progress
               percent={expensePercent}
               showInfo={false}
-              strokeColor="#ef4444"
+              strokeColor="#94a3b8"
               size={{ height: 8 }}
             />
           </div>

@@ -286,15 +286,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           onClick={(e) => e.stopPropagation()}
           onChange={() => toggleOne(transaction.id)}
         />
-        <div
-          className="icon-bubble"
-          style={{
-            width: 36,
-            height: 36,
-            background: `${transaction.transfer_id ? "#722ed1" : (category?.color ?? "#94a3b8")}1f`,
-            color: transaction.transfer_id ? "#722ed1" : (category?.color ?? "#94a3b8"),
-          }}
-        >
+        <div className="icon-bubble" style={{ width: 36, height: 36 }}>
           {transaction.transfer_id ? "⇄" : (subcategory?.icon ?? category?.icon ?? "•")}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -322,12 +314,13 @@ export function TransactionsPage({ period }: { period: Period }) {
             }}
           >
             {account && (
-              <Tag color={account.color} bordered={false}>
+              <Tag bordered={false}>
+                <span className="dot" style={{ background: account.color, marginRight: 6 }} />
                 {account.name}
               </Tag>
             )}
             {transaction.transfer_id ? (
-              <Tag color="purple" bordered={false}>
+              <Tag bordered={false}>
                 {transaction.direction === "expense" ? "Transferência para " : "Transferência de "}
                 {otherAccount?.name ?? "outra conta"}
               </Tag>
@@ -335,19 +328,11 @@ export function TransactionsPage({ period }: { period: Period }) {
               <Tag bordered={false}>{categoryLabel}</Tag>
             ) : null}
             {transaction.installment_number && (
-              <Tag color="blue" bordered={false}>
-                {transaction.installment_number}ª parcela
-              </Tag>
+              <Tag bordered={false}>{transaction.installment_number}ª parcela</Tag>
             )}
-            {transaction.recurrence_id && (
-              <Tag color="cyan" bordered={false}>
-                Recorrente
-              </Tag>
-            )}
+            {transaction.recurrence_id && <Tag bordered={false}>Recorrente</Tag>}
             {transaction.goal_id && (
-              <Tag color="gold" bordered={false}>
-                🎯 {goalById.get(transaction.goal_id)?.name ?? "Meta"}
-              </Tag>
+              <Tag bordered={false}>🎯 {goalById.get(transaction.goal_id)?.name ?? "Meta"}</Tag>
             )}
           </div>
         </div>
@@ -355,7 +340,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           value={
             transaction.direction === "expense" ? `-${transaction.amount}` : transaction.amount
           }
-          colorize
+          flow
         />
         {editable && (
           <Popconfirm

@@ -17,8 +17,9 @@ dayjs.locale("pt-br");
 
 const queryClient = new QueryClient();
 
-// One look for every page: softer layout background, rounder cards, the
-// sidebar in a deep navy instead of antd's default, and tabular numbers.
+// One calm look for every page: neutral surfaces, rounder cards, a dark
+// sidebar whose selected item is a subtle highlight (not a blue block); blue
+// stays for primary buttons only.
 const theme: ThemeConfig = {
   token: {
     colorPrimary: "#1677ff",
@@ -32,7 +33,7 @@ const theme: ThemeConfig = {
     Menu: {
       darkItemBg: "#0b1220",
       darkSubMenuItemBg: "#0b1220",
-      darkItemSelectedBg: "rgba(22, 119, 255, 0.9)",
+      darkItemSelectedBg: "rgba(255, 255, 255, 0.1)",
       itemBorderRadius: 8,
       itemMarginInline: 10,
     },

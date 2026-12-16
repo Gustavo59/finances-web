@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
 ### Added
 
 - "Visão geral" shows every account at once by default: totals (balance, balance with debt, committed, monthly budgets vs. salary) and a "Verbas" table with each account's balance, balance with debt, monthly budget and when it's free of debt, plus a total row; cash flow, expenses, commitments (with the account), recent transactions and the projection cover all accounts (finances-api 0.9.0). Clicking a row narrows everything to that account, clicking it again (or "ver todas") goes back; the choice is remembered.

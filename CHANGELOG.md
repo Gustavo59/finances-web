@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The Histórico page: past records are imported as ordinary transactions instead.
+
 ## [0.14.0] - 2026-12-16
 
 ### Added

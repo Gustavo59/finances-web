@@ -305,27 +305,3 @@ export interface FutureMonth {
   total_balance: string;
   accounts: FutureAccountMonth[];
 }
-
-/** A past record kept for reference only (never in balances or projections). Amount is signed: negative = out. */
-export interface HistoryEntry {
-  id: string;
-  import_id: string;
-  date: string;
-  account: string;
-  category: string | null;
-  description: string | null;
-  amount: string;
-}
-
-export type ParsedHistoryEntry = Omit<HistoryEntry, "id" | "import_id">;
-
-export interface HistoryImport {
-  id: string;
-  source: string;
-  label: string;
-  file_name: string | null;
-  created_at: string;
-  count: number;
-  first_date: string | null;
-  last_date: string | null;
-}

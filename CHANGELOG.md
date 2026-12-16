@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Futuro shows only the budgets that build up money: a selector picks which ones appear, and by default the spending ones (Pessoal, Contas, Moradia — always spent by the end of the month) are left out; the choice is remembered in the browser. The total, the chart and "Dá pra fazer?" follow it.
+
 ## [0.12.0] - 2026-12-16
 
 ### Added

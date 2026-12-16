@@ -36,6 +36,10 @@ const HORIZONS = [
   { label: "5 anos", value: 60 },
   { label: "10 anos", value: 120 },
 ];
+const HIDDEN_KEY = "future-hidden-accounts";
+/** Spending budgets ("always spent"): left out of the future view until the user picks them. */
+const SPENDING_BY_DEFAULT = ["pessoal", "contas", "moradia"];
+
 const SHADES = ["#0f172a", "#475569", "#94a3b8", "#cbd5e1", "#64748b", "#1e293b"];
 
 interface PlannedFormValues {
@@ -70,6 +74,31 @@ export function FuturePage() {
   const planned = plannedQuery.data ?? [];
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const remainderId = accounts.find((a) => a.receives_remainder)?.id;
+  // Which budgets the view shows: the user's pick (kept in the browser), or by
+  // default everything except the spending ones, which always end the month at zero.
+  const [hidden, setHiddenState] = useState<string[] | null>(() => {
+    const saved = localStorage.getItem(HIDDEN_KEY);
+    return saved ? (JSON.parse(saved) as string[]) : null;
+  });
+  const hiddenIds =
+    hidden ??
+    accounts
+      .filter((a) => SPENDING_BY_DEFAULT.includes(a.name.trim().toLowerCase()))
+      .map((a) => a.id);
+  const setHidden = (ids: string[]) => {
+    setHiddenState(ids);
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(ids));
+  };
+  const shown = accounts.filter((a) => !hiddenIds.includes(a.id));
+  const shownIds = new Set(shown.map((a) => a.id));
+  const visibleMonths = months.map((m) => {
+    const rows = m.accounts.filter((a) => shownIds.has(a.account_id));
+    return {
+      ...m,
+      accounts: rows,
+      total_balance: String(rows.reduce((t, a) => t + Number(a.balance), 0)),
+    };
+  });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["planned"] });
@@ -125,7 +154,7 @@ export function FuturePage() {
 
   const chartData = useMemo(
     () =>
-      months.flatMap((m) =>
+      visibleMonths.flatMap((m) =>
         m.accounts.map((a) => ({
           month: formatMonth(m.month),
           account: accountName.get(a.account_id) ?? "",
@@ -133,7 +162,7 @@ export function FuturePage() {
         })),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [months, accounts],
+    [months, accounts, hiddenIds.join()],
   );
 
   const columns = [
@@ -155,7 +184,7 @@ export function FuturePage() {
           <span className="num">{formatMoney(m.salary)}</span>
         ),
     },
-    ...accounts.map((account) => ({
+    ...shown.map((account) => ({
       title: (
         <span className="budget-name">
           <span className="dot" style={{ background: account.color }} />
@@ -219,6 +248,17 @@ export function FuturePage() {
         subtitle="Cada verba mês a mês: verbas do salário, contas fixas, parcelas, rendimento estimado e os gastos e ganhos planejados. Planejados só entram na projeção — não viram dívida."
         actions={
           <>
+            <Select
+              mode="multiple"
+              maxTagCount="responsive"
+              placeholder="Verbas"
+              value={shown.map((a) => a.id)}
+              onChange={(ids: string[]) =>
+                setHidden(accounts.filter((a) => !ids.includes(a.id)).map((a) => a.id))
+              }
+              options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+              style={{ minWidth: 220 }}
+            />
             <Segmented
               options={HORIZONS}
               value={horizon}
@@ -237,7 +277,11 @@ export function FuturePage() {
       />
 
       <div className="future-top">
-        <Simulator months={months} defaultAccount={remainderId ?? accounts[0]?.id} />
+        <Simulator
+          months={visibleMonths}
+          accounts={shown}
+          defaultAccount={remainderId ?? shown[0]?.id}
+        />
         <Card
           title="Saldo projetado por verba"
           size="small"
@@ -325,7 +369,7 @@ export function FuturePage() {
           size="small"
           rowKey="month"
           loading={futureQuery.isLoading}
-          dataSource={months}
+          dataSource={visibleMonths}
           columns={columns}
           pagination={false}
           scroll={{ x: "max-content", y: 520 }}
@@ -393,8 +437,15 @@ export function FuturePage() {
 }
 
 /** "Dá pra fazer?": take `amount` out of an account in a month and check every month after. */
-function Simulator({ months, defaultAccount }: { months: FutureMonth[]; defaultAccount?: string }) {
-  const { accounts } = useAccounts();
+function Simulator({
+  months,
+  accounts,
+  defaultAccount,
+}: {
+  months: FutureMonth[];
+  accounts: { id: string; name: string }[];
+  defaultAccount?: string;
+}) {
   const [accountId, setAccountId] = useState<string | undefined>(undefined);
   const [amount, setAmount] = useState<number | null>(null);
   const [month, setMonth] = useState<Dayjs>(dayjs().add(3, "month"));

@@ -38,6 +38,7 @@ interface RecurrenceFormValues {
   subcategory_id?: string;
   start_month: Dayjs;
   end_month?: Dayjs | null;
+  interval_months: number;
 }
 
 /** First month a new recurrence should start: this one if its day is still ahead, else the next. */
@@ -86,6 +87,7 @@ export function RecurringPage() {
     if (rec === "new") {
       form.setFieldsValue({
         direction: "expense",
+        interval_months: 1,
         day_of_month: 10,
         start_month: defaultStart(10),
         account_id: accounts[0]?.id,
@@ -101,6 +103,7 @@ export function RecurringPage() {
         subcategory_id: rec.subcategory_id ?? undefined,
         start_month: dayjs(rec.start_month),
         end_month: rec.end_month ? dayjs(rec.end_month) : null,
+        interval_months: rec.interval_months ?? 1,
       });
     }
     setEditing(rec);
@@ -117,6 +120,7 @@ export function RecurringPage() {
         subcategory_id: values.subcategory_id ?? null,
         start_month: values.start_month.startOf("month").format("YYYY-MM-DD"),
         end_month: values.end_month ? values.end_month.startOf("month").format("YYYY-MM-DD") : null,
+        interval_months: values.interval_months,
       };
       return editing === "new"
         ? recurrencesApi.create({ ...body, account_id: values.account_id })
@@ -132,6 +136,7 @@ export function RecurringPage() {
   const categoryId = Form.useWatch("category_id", form);
   const startMonth = Form.useWatch("start_month", form);
   const day = Form.useWatch("day_of_month", form);
+  const yearly = Form.useWatch("interval_months", form) === 12;
   const launchesNow =
     editing === "new" &&
     startMonth &&
@@ -169,7 +174,10 @@ export function RecurringPage() {
               <Tag bordered={false}>{sub ? `${category.name} › ${sub.name}` : category.name}</Tag>
             )}
             <Tag>
-              dia {r.day_of_month} · desde {formatMonth(r.start_month)}
+              {r.interval_months === 12
+                ? `todo ano em ${String(r.day_of_month).padStart(2, "0")}/${r.start_month.slice(5, 7)}`
+                : `dia ${r.day_of_month}`}{" "}
+              · desde {formatMonth(r.start_month)}
               {r.end_month ? ` até ${formatMonth(r.end_month)}` : ""}
             </Tag>
             {r.next_date ? (
@@ -322,6 +330,14 @@ export function RecurringPage() {
                 style={{ width: 160 }}
               />
             </Form.Item>
+            <Form.Item name="interval_months" label="Repete">
+              <Segmented
+                options={[
+                  { label: "Todo mês", value: 1 },
+                  { label: "Todo ano", value: 12 },
+                ]}
+              />
+            </Form.Item>
             <Form.Item
               name="day_of_month"
               label="Dia do mês"
@@ -359,7 +375,11 @@ export function RecurringPage() {
             </Form.Item>
           </Space>
           <Space size={12} align="start">
-            <Form.Item name="start_month" label="Primeiro mês" rules={[{ required: true }]}>
+            <Form.Item
+              name="start_month"
+              label={yearly ? "Próxima renovação (mês)" : "Primeiro mês"}
+              rules={[{ required: true }]}
+            >
               <DatePicker picker="month" format="MMM/YYYY" allowClear={false} />
             </Form.Item>
             <Form.Item name="end_month" label="Último mês (opcional)">

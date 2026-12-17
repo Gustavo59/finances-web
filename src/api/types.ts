@@ -252,6 +252,8 @@ export interface Recurrence {
   start_month: string;
   end_month: string | null;
   launched_through: string | null;
+  /** 1: every month; 12: every year, in start_month's month (an annual plan). */
+  interval_months: number;
   next_date: string | null;
 }
 

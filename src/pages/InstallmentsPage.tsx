@@ -1,28 +1,33 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "../components/PageHeader";
-import { Button, Empty, Popconfirm, Progress, Space, Spin, Tag, Typography } from "antd";
+import { Button, Empty, Popconfirm, Progress, Select, Space, Spin, Tag } from "antd";
 import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { installmentsApi } from "../api/installments";
 import { useAccounts } from "../context/AccountContext";
-import { AccountSelector } from "../components/AccountSelector";
 import { formatMoney } from "../components/Money";
 
-/** Lists installment purchases for the selected account with a
+/** Lists every account's installment purchases together (each tagged with
+ * its account, filterable by one) with a
  * paid/pending progress bar, "Quitar" (pay off what is left today, undoable)
  * and delete. Creation happens exclusively via
  * the "Parcelado?" toggle on the "+ Transação" flow (see
  * AddTransactionModal) — this page is list/track/delete only.
  */
 export function InstallmentsPage() {
-  const { selectedAccountId } = useAccounts();
+  const { accounts } = useAccounts();
   const queryClient = useQueryClient();
+  const [accountFilter, setAccountFilter] = useState<string>("all");
 
   const purchasesQuery = useQuery({
-    queryKey: ["installment-purchases", selectedAccountId],
-    queryFn: () => installmentsApi.list(selectedAccountId!),
-    enabled: !!selectedAccountId,
+    queryKey: ["installment-purchases", "all"],
+    queryFn: () => installmentsApi.list(),
   });
+  const accountById = new Map(accounts.map((a) => [a.id, a]));
+  const purchases = (purchasesQuery.data ?? []).filter(
+    (p) => accountFilter === "all" || p.account_id === accountFilter,
+  );
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
@@ -36,16 +41,11 @@ export function InstallmentsPage() {
     onSuccess: refresh,
   });
 
-  if (!selectedAccountId) {
-    return (
-      <div>
-        <Typography.Title level={3}>Parcelamentos</Typography.Title>
-        <Empty description="Crie uma conta para começar" />
-      </div>
-    );
-  }
-
   const today = dayjs();
+  const stillDue = purchases
+    .flatMap((p) => p.transactions)
+    .filter((t) => dayjs(t.date).isAfter(today, "day"))
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 
   return (
     <div>
@@ -53,19 +53,39 @@ export function InstallmentsPage() {
         title="Parcelamentos"
         subtitle="Compras parceladas: quanto já foi pago, quanto falta e, se quiser, quitar tudo de uma vez."
         actions={
-          <>
-            <AccountSelector />
-          </>
+          <Select
+            value={accountFilter}
+            onChange={setAccountFilter}
+            style={{ minWidth: 180 }}
+            options={[
+              { value: "all", label: "Todas as contas" },
+              ...accounts.map((a) => ({ value: a.id, label: a.name })),
+            ]}
+          />
         }
       />
 
       {purchasesQuery.isLoading ? (
         <Spin />
-      ) : (purchasesQuery.data?.length ?? 0) === 0 ? (
-        <Empty description="Nenhuma compra parcelada ainda — use o botão “+ Transação” e marque “Parcelado?”" />
+      ) : purchases.length === 0 ? (
+        <Empty
+          description={
+            accountFilter === "all"
+              ? "Nenhuma compra parcelada ainda — use o botão “+ Transação” e marque “Parcelado?”"
+              : "Nenhuma compra parcelada nessa conta"
+          }
+        />
       ) : (
         <Space orientation="vertical" size={10} style={{ width: "100%" }}>
-          {purchasesQuery.data!.map((purchase) => {
+          <div className="muted" style={{ fontSize: 13 }}>
+            {purchases.length} {purchases.length === 1 ? "compra" : "compras"} · faltam{" "}
+            <b className="num" style={{ color: "#0f172a" }}>
+              {formatMoney(stillDue)}
+            </b>{" "}
+            em parcelas
+          </div>
+          {purchases.map((purchase) => {
+            const account = accountById.get(purchase.account_id);
             const paidCount = purchase.transactions.filter(
               (t) => dayjs(t.date).isBefore(today, "day") || dayjs(t.date).isSame(today, "day"),
             ).length;
@@ -91,6 +111,15 @@ export function InstallmentsPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>
                     {purchase.description}
+                    {account && (
+                      <Tag bordered={false} style={{ marginLeft: 8, fontWeight: 400 }}>
+                        <span
+                          className="dot"
+                          style={{ background: account.color, marginRight: 6 }}
+                        />
+                        {account.name}
+                      </Tag>
+                    )}
                     {purchase.settled_on && (
                       <Tag bordered={false} style={{ marginLeft: 8 }}>
                         quitado em {dayjs(purchase.settled_on).format("DD/MM/YYYY")}

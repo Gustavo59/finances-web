@@ -535,8 +535,8 @@ function Simulator({
         </Space>
         {result ?? (
           <span className="muted">
-            Ex.: uma viagem de R$ 22.000 na Metas em abril — eu olho se ela continua no positivo em
-            todos os meses depois.
+            Ex.: uma viagem de R$ 22.000 no Pessoal em abril — eu olho se ela continua no positivo
+            em todos os meses depois.
           </span>
         )}
       </Space>

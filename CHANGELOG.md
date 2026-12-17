@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- "Gastos por categoria" uses each category's own color (related kinds share a hue family) instead of a gray ramp.
+- Dashboard: "Saldo projetado" removed; the wallets moved out of the limits strip into their own "Carteiras" card beside Verbas.
+- Contas e verbas redesigned: the salary card shows this month, what the verbas take and what is left side by side, with the history as a table (with each raise's change) and the new-salary form aligned under it; verbas are an aligned table (verba/mês and fixed bills show the upcoming amount and month when they only start later); limits and wallets sit side by side as tables.
+
 ## [0.16.1] - 2026-12-17
 
 ### Fixed

@@ -14,8 +14,8 @@ import {
   Popconfirm,
   Row,
   Space,
-  Spin,
   Switch,
+  Table,
   Typography,
 } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
@@ -23,9 +23,10 @@ import dayjs, { type Dayjs } from "dayjs";
 import { accountsApi } from "../api/accounts";
 import { budgetsApi } from "../api/budgets";
 import { planningApi } from "../api/planning";
+import { recurrencesApi } from "../api/recurrences";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
-import { RecoveryTag } from "../components/BudgetBits";
+import { recoveryText } from "../components/BudgetBits";
 import { LimitsCard } from "../components/LimitsCard";
 import { WalletsCard } from "../components/WalletsCard";
 import { TransferModal, type TransferDefaults } from "../components/TransferModal";
@@ -58,6 +59,32 @@ export function AccountsPage() {
   const allocationsQuery = useQuery({ queryKey: ["allocations"], queryFn: budgetsApi.allocations });
   const allocations = useMemo(() => allocationsQuery.data ?? [], [allocationsQuery.data]);
   const budgets = new Map((overviewQuery.data?.budgets ?? []).map((b) => [b.account_id, b]));
+  const recurrences =
+    useQuery({ queryKey: ["recurrences"], queryFn: recurrencesApi.list }).data ?? [];
+  const thisMonth = dayjs().startOf("month").format("YYYY-MM-DD");
+  /** This month's allocation, or — when the budget only starts later — the first one ahead and its month. */
+  const allocationNow = (accountId: string) => {
+    const now = allocationFor(allocations, accountId, thisMonth);
+    if (now > 0) return { amount: now, from: null as string | null };
+    const next = allocations
+      .filter(
+        (a) => a.account_id === accountId && a.start_month > thisMonth && Number(a.amount) > 0,
+      )
+      .sort((x, y) => x.start_month.localeCompare(y.start_month))[0];
+    return next ? { amount: Number(next.amount), from: next.start_month } : null;
+  };
+  /** Recurring bills of the account active this month, or in the first month any of them is. */
+  const billsNow = (accountId: string) => {
+    const own = recurrences.filter((r) => r.account_id === accountId && r.direction === "expense");
+    if (own.length === 0) return null;
+    const firstStart = own.map((r) => r.start_month).sort()[0];
+    const month = firstStart > thisMonth ? firstStart : thisMonth;
+    const active = own.filter(
+      (r) => r.start_month <= month && (!r.end_month || r.end_month >= month),
+    );
+    const amount = active.reduce((t, r) => t + Number(r.amount), 0);
+    return amount > 0 ? { amount, from: month > thisMonth ? month : null } : null;
+  };
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["accounts"] });
@@ -150,101 +177,154 @@ export function AccountsPage() {
 
       <SalaryCard />
 
-      {isLoading ? (
-        <Spin />
-      ) : accounts.length === 0 ? (
-        <Empty description="Nenhuma conta ainda" />
-      ) : (
-        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-          {accounts.map((account) => {
-            const budget = budgets.get(account.id);
-            return (
-              <div key={account.id} className="list-row" style={{ alignItems: "flex-start" }}>
-                <div
-                  className="icon-bubble"
-                  style={{ width: 40, height: 40, fontSize: 17, position: "relative" }}
-                >
-                  {account.icon ?? account.name.slice(0, 1).toUpperCase()}
-                  <span
-                    className="dot"
-                    style={{
-                      background: account.color,
-                      position: "absolute",
-                      right: 0,
-                      bottom: 1,
-                      width: 11,
-                      height: 11,
-                      border: "2px solid #fff",
-                    }}
-                  />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 500 }}>{account.name}</div>
-                  <div style={{ color: "rgba(0,0,0,0.45)", fontSize: 12 }}>
-                    {budget && Number(budget.monthly_amount) > 0
-                      ? `Verba de ${formatMoney(budget.monthly_amount)}/mês`
-                      : "Sem verba mensal"}
-                    {budget &&
-                      Number(budget.recurring_monthly) < 0 &&
-                      ` · contas fixas ${formatMoney(-Number(budget.recurring_monthly))}/mês`}
-                    {account.receives_remainder && " · recebe o restante do salário"}
-                    {account.monthly_yield != null &&
-                      Number(account.monthly_yield) > 0 &&
-                      ` · rende ~${Number(account.monthly_yield).toLocaleString("pt-BR")}% a.m.`}
-                  </div>
-                  {budget && (
-                    <Space size={4} wrap style={{ marginTop: 4 }}>
-                      <RecoveryTag recovery={budget.recovery} label="Saldo positivo em" />
-                      <RecoveryTag recovery={budget.recovery_with_debt} label="Sem dívidas em" />
-                    </Space>
-                  )}
-                </div>
-                {budget && (
-                  <div style={{ textAlign: "right", minWidth: 150 }}>
-                    <div style={{ fontSize: 12, color: "rgba(0,0,0,0.45)" }}>Saldo</div>
-                    <div style={{ fontWeight: 600 }}>
-                      <Money value={budget.balance} colorize />
+      <Card
+        size="small"
+        title="Verbas"
+        className="accounts-card"
+        styles={{ body: { padding: 0 } }}
+        extra={
+          <span className="muted" style={{ fontSize: 12 }}>
+            saldo = verbas recebidas até este mês + transações até hoje
+          </span>
+        }
+      >
+        <Table<Account>
+          size="middle"
+          rowKey="id"
+          loading={isLoading}
+          dataSource={accounts}
+          pagination={false}
+          locale={{ emptyText: <Empty description="Nenhuma verba ainda" /> }}
+          columns={[
+            {
+              title: "Verba",
+              render: (_, account) => (
+                <div className="account-cell">
+                  <span className="dot" style={{ background: account.color }} />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="account-cell__name">
+                      {account.icon && <span>{account.icon} </span>}
+                      {account.name}
+                    </div>
+                    <div className="account-cell__tags">
+                      {account.receives_remainder && <span>recebe o restante do salário</span>}
+                      {account.monthly_yield != null && Number(account.monthly_yield) > 0 && (
+                        <span>
+                          rende ~{Number(account.monthly_yield).toLocaleString("pt-BR")}% a.m.
+                        </span>
+                      )}
                     </div>
                   </div>
-                )}
-                {budget && (
-                  <div style={{ textAlign: "right", minWidth: 150 }}>
-                    <div style={{ fontSize: 12, color: "rgba(0,0,0,0.45)" }}>Com devedor</div>
-                    <div style={{ fontWeight: 600 }}>
-                      <Money value={budget.balance_with_debt} colorize />
-                    </div>
+                </div>
+              ),
+            },
+            {
+              title: "Verba/mês",
+              align: "right",
+              width: 130,
+              render: (_, account) => {
+                if (account.receives_remainder) return <span className="muted">o restante</span>;
+                const a = allocationNow(account.id);
+                return a ? (
+                  <div>
+                    <span className="num">{formatMoney(a.amount)}</span>
+                    {a.from && <div className="cell-hint">a partir de {formatMonth(a.from)}</div>}
                   </div>
-                )}
-                {budget && Number(budget.balance) < 0 && (
-                  <Button
-                    type="text"
-                    onClick={() =>
-                      setCover({ to_account_id: account.id, amount: -Number(budget.balance) })
-                    }
-                  >
-                    Cobrir
-                  </Button>
-                )}
-                <Button type="text" onClick={() => open(account)}>
-                  Editar
-                </Button>
-                <Popconfirm
-                  title="Excluir conta?"
-                  description="Todas as transações, parcelas e verbas dessa conta serão excluídas junto."
-                  onConfirm={() => removeMutation.mutate(account.id)}
-                >
-                  <Button danger type="text">
-                    Excluir
-                  </Button>
-                </Popconfirm>
-              </div>
-            );
-          })}
-        </Space>
-      )}
+                ) : (
+                  <span className="muted">—</span>
+                );
+              },
+            },
+            {
+              title: "Contas fixas/mês",
+              align: "right",
+              width: 140,
+              render: (_, account) => {
+                const bills = billsNow(account.id);
+                return bills ? (
+                  <div>
+                    <span className="num">{formatMoney(bills.amount)}</span>
+                    {bills.from && (
+                      <div className="cell-hint">a partir de {formatMonth(bills.from)}</div>
+                    )}
+                  </div>
+                ) : (
+                  <span className="muted">—</span>
+                );
+              },
+            },
+            {
+              title: "Saldo",
+              align: "right",
+              width: 140,
+              render: (_, account) => {
+                const b = budgets.get(account.id);
+                return b ? <Money value={b.balance} colorize /> : null;
+              },
+            },
+            {
+              title: "Com devedor",
+              align: "right",
+              width: 140,
+              render: (_, account) => {
+                const b = budgets.get(account.id);
+                return b ? <Money value={b.balance_with_debt} colorize /> : null;
+              },
+            },
+            {
+              title: "Sem dívidas em",
+              align: "right",
+              width: 130,
+              render: (_, account) => {
+                const b = budgets.get(account.id);
+                return (
+                  <span className="muted">{b ? recoveryText(b.recovery_with_debt) : "—"}</span>
+                );
+              },
+            },
+            {
+              title: "",
+              align: "right",
+              width: 220,
+              render: (_, account) => {
+                const b = budgets.get(account.id);
+                return (
+                  <Space size={0}>
+                    {b && Number(b.balance) < 0 && (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() =>
+                          setCover({ to_account_id: account.id, amount: -Number(b.balance) })
+                        }
+                      >
+                        Cobrir
+                      </Button>
+                    )}
+                    <Button type="link" size="small" onClick={() => open(account)}>
+                      Editar
+                    </Button>
+                    <Popconfirm
+                      title="Excluir verba?"
+                      description="Todas as transações, parcelas e verbas dessa conta serão excluídas junto."
+                      onConfirm={() => removeMutation.mutate(account.id)}
+                    >
+                      <Button type="link" size="small" danger>
+                        Excluir
+                      </Button>
+                    </Popconfirm>
+                  </Space>
+                );
+              },
+            },
+          ]}
+        />
+      </Card>
 
-      <LimitsCard />
-      <WalletsCard />
+      <div className="accounts-grid">
+        <LimitsCard />
+        <WalletsCard />
+      </div>
 
       <TransferModal
         open={cover !== null}
@@ -390,10 +470,16 @@ function SalaryCard() {
   if (!overview) return null;
   const unallocated = overview.unallocated == null ? null : Number(overview.unallocated);
 
+  const history = [...salaries].sort((x, y) => x.start_month.localeCompare(y.start_month));
+  const rows = history.map((sal, i) => ({
+    ...sal,
+    change: i > 0 ? Number(sal.amount) / Number(history[i - 1].amount) - 1 : null,
+  }));
+
   return (
     <Card
       size="small"
-      style={{ marginBottom: 12 }}
+      className="accounts-card"
       title="Salário líquido"
       extra={
         <span className="muted" style={{ fontSize: 12 }}>
@@ -401,78 +487,136 @@ function SalaryCard() {
         </span>
       }
     >
-      <Space size={16} wrap align="center">
-        <span>
-          Este mês:{" "}
-          <b>
-            {overview.monthly_salary == null
-              ? "não informado"
-              : formatMoney(overview.monthly_salary)}
-          </b>
-        </span>
-        <span>
-          Distribuído em verbas: <b>{formatMoney(overview.allocated)}</b>
-        </span>
-        {unallocated != null && (
-          <span>
-            {unallocated >= 0 ? "Sem verba: " : "Verbas passam do salário em "}
-            <b style={{ color: unallocated >= 0 ? undefined : "#dc2626" }}>
-              {formatMoney(Math.abs(unallocated))}
-            </b>
-          </span>
-        )}
-      </Space>
-      <Space size={8} wrap align="center" style={{ marginTop: 12 }}>
-        <InputNumber<number>
-          min={0}
-          step={100}
-          precision={2}
-          prefix="R$"
-          decimalSeparator=","
-          placeholder="Novo salário"
-          value={amount}
-          onChange={setAmount}
-          style={{ width: 170 }}
-        />
-        <span className="muted">a partir de</span>
-        <DatePicker
-          picker="month"
-          format="MMM/YYYY"
-          allowClear={false}
-          value={month}
-          onChange={(v) => v && setMonth(v)}
-        />
-        <Button
-          type="primary"
-          disabled={amount == null}
-          loading={saveMutation.isPending}
-          onClick={() => saveMutation.mutate()}
-        >
-          Salvar
-        </Button>
-      </Space>
-      {salaries.length > 0 && (
-        <div style={{ marginTop: 10 }}>
-          {salaries.map((s) => (
-            <Row
-              key={s.id}
-              justify="space-between"
-              align="middle"
-              style={{ padding: "2px 0", maxWidth: 420 }}
-            >
-              <span>
-                desde {formatMonth(s.start_month)}: <b className="num">{formatMoney(s.amount)}</b>
-              </span>
-              <Popconfirm
-                title="Remover esse salário?"
-                onConfirm={() => removeMutation.mutate(s.id)}
+      <div className="salary">
+        <div className="salary__main">
+          <div className="salary__stats">
+            <div>
+              <div className="stat-label">Salário deste mês</div>
+              <div className="stat-value num">
+                {overview.monthly_salary == null ? (
+                  <span className="muted">—</span>
+                ) : (
+                  formatMoney(overview.monthly_salary)
+                )}
+              </div>
+              {overview.monthly_salary == null && history.length > 0 && (
+                <div className="cell-hint">
+                  começa em {formatMonth(history[0].start_month)} ({formatMoney(history[0].amount)})
+                </div>
+              )}
+            </div>
+            <div>
+              <div className="stat-label">Distribuído em verbas</div>
+              <div className="stat-value num">{formatMoney(overview.allocated)}</div>
+            </div>
+            <div>
+              <div className="stat-label">
+                {unallocated == null || unallocated >= 0
+                  ? "Sem verba"
+                  : "Verbas passam do salário em"}
+              </div>
+              <div
+                className="stat-value num"
+                style={unallocated != null && unallocated < 0 ? { color: "#dc2626" } : undefined}
               >
-                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-              </Popconfirm>
-            </Row>
-          ))}
+                {unallocated == null ? "—" : formatMoney(Math.abs(unallocated))}
+              </div>
+            </div>
+          </div>
+          <div className="salary__form">
+            <div>
+              <div className="stat-label">Novo salário</div>
+              <InputNumber<number>
+                min={0}
+                step={100}
+                precision={2}
+                prefix="R$"
+                decimalSeparator=","
+                placeholder="0,00"
+                value={amount}
+                onChange={setAmount}
+                style={{ width: 170 }}
+              />
+            </div>
+            <div>
+              <div className="stat-label">A partir de</div>
+              <DatePicker
+                picker="month"
+                format="MMM/YYYY"
+                allowClear={false}
+                value={month}
+                onChange={(v) => v && setMonth(v)}
+                style={{ width: 140 }}
+              />
+            </div>
+            <Button
+              type="primary"
+              disabled={amount == null}
+              loading={saveMutation.isPending}
+              onClick={() => saveMutation.mutate()}
+            >
+              Salvar
+            </Button>
+          </div>
         </div>
-      )}
+        <div className="salary__history">
+          <div className="stat-label" style={{ marginBottom: 4 }}>
+            Histórico
+          </div>
+          {rows.length === 0 ? (
+            <span className="muted">Nenhum salário informado.</span>
+          ) : (
+            <Table
+              size="small"
+              rowKey="id"
+              pagination={false}
+              dataSource={rows}
+              columns={[
+                { title: "Desde", render: (_, r) => formatMonth(r.start_month) },
+                {
+                  title: "Salário",
+                  align: "right",
+                  render: (_, r) => <span className="num">{formatMoney(r.amount)}</span>,
+                },
+                {
+                  title: "Variação",
+                  align: "right",
+                  render: (_, r) =>
+                    r.change == null ? (
+                      <span className="muted">—</span>
+                    ) : (
+                      <span
+                        className="num"
+                        style={{ color: r.change >= 0 ? "#16a34a" : "#dc2626" }}
+                      >
+                        {r.change >= 0 ? "+" : ""}
+                        {(r.change * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%
+                      </span>
+                    ),
+                },
+                {
+                  title: "",
+                  width: 40,
+                  render: (_, r) => (
+                    <Popconfirm
+                      title="Remover esse salário?"
+                      onConfirm={() => removeMutation.mutate(r.id)}
+                    >
+                      <Button
+                        size="small"
+                        type="text"
+                        danger
+                        icon={<DeleteOutlined />}
+                        aria-label="Remover salário"
+                      />
+                    </Popconfirm>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </div>
+      </div>
     </Card>
   );
 }

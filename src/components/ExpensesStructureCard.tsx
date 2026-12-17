@@ -5,8 +5,6 @@ import { Pie } from "@ant-design/plots";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
 
-const RAMP = ["#0f172a", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1"];
-
 /** This period's expenses broken down by category ("Gastos por categoria") —
  * a donut chart plus a legend list with amounts, mirroring Wallet's
  * Expenses Structure widget.
@@ -14,9 +12,8 @@ const RAMP = ["#0f172a", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1"];
  * created), so the chart uses an identity color scale instead of an
  * auto-generated categorical palette.
  *
- * `style` sets the card's own height (matched against its "Saldo
- * projetado" row sibling on the Dashboard) — the body scrolls internally
- * rather than growing the card when there are many categories.
+ * `style` sets the card's own height — the body scrolls internally rather
+ * than growing the card when there are many categories.
  */
 export function ExpensesStructureCard({
   accountId,
@@ -36,13 +33,8 @@ export function ExpensesStructureCard({
   });
 
   const items = data?.items ?? [];
-  // One calm slate ramp by rank instead of every category's own color.
-  const shade = (i: number) => RAMP[Math.min(i, RAMP.length - 1)];
-  const chartData = items.map((item, i) => ({
-    ...item,
-    color: shade(i),
-    total: Number(item.total),
-  }));
+  // Each category's own color (picked so related kinds share a hue family).
+  const chartData = items.map((item) => ({ ...item, total: Number(item.total) }));
 
   return (
     <Card title="Gastos por categoria" size="small" className="fill-card" style={style}>
@@ -81,7 +73,7 @@ export function ExpensesStructureCard({
                     width: 10,
                     height: 10,
                     borderRadius: "50%",
-                    background: shade(items.indexOf(item)),
+                    background: item.color,
                     flexShrink: 0,
                   }}
                 />

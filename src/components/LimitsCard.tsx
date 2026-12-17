@@ -1,6 +1,18 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Progress, Select } from "antd";
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Progress,
+  Select,
+  Space,
+  Table,
+} from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { limitsApi } from "../api/limits";
 import type { SpendingLimit } from "../api/types";
@@ -53,7 +65,6 @@ export function LimitsCard() {
   return (
     <Card
       size="small"
-      style={{ marginTop: 12 }}
       title="Limites de gasto"
       extra={
         <Button size="small" icon={<PlusOutlined />} onClick={() => open("new")}>
@@ -67,49 +78,70 @@ export function LimitsCard() {
           nele.
         </span>
       ) : (
-        limits.map((limit) => {
-          const u = usage.find((x) => x.limit_id === limit.id);
-          const percent = Number(u?.percent ?? 0);
-          return (
-            <div key={limit.id} className="list-row">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 500 }}>
-                  {limit.name}{" "}
-                  <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
-                    · {accounts.find((a) => a.id === limit.account_id)?.name} ·{" "}
-                    {formatMoney(limit.monthly_amount)}/mês
-                  </span>
+        <Table<SpendingLimit>
+          size="small"
+          rowKey="id"
+          pagination={false}
+          dataSource={limits}
+          columns={[
+            {
+              title: "Limite",
+              render: (_, limit) => (
+                <div>
+                  <div style={{ fontWeight: 500 }}>{limit.name}</div>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    {accounts.find((a) => a.id === limit.account_id)?.name}
+                  </div>
                 </div>
-                <Progress
-                  percent={Math.min(percent, 100)}
-                  showInfo={false}
-                  size="small"
-                  strokeColor={
-                    u?.status === "over" ? "#dc2626" : u?.status === "near" ? "#d97706" : "#64748b"
-                  }
-                />
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {formatMoney(u?.spent ?? 0)} gastos este mês ·{" "}
-                  {Number(u?.left ?? limit.monthly_amount) >= 0
-                    ? `faltam ${formatMoney(u?.left ?? limit.monthly_amount)}`
-                    : `passou ${formatMoney(-Number(u?.left))}`}
-                </div>
-              </div>
-              <Button type="text" onClick={() => open(limit)}>
-                Editar
-              </Button>
-              <Popconfirm
-                title="Excluir limite?"
-                description="Os gastos marcados nele continuam, só sem o limite."
-                onConfirm={() => remove.mutate(limit.id)}
-              >
-                <Button danger type="text">
-                  Excluir
-                </Button>
-              </Popconfirm>
-            </div>
-          );
-        })
+              ),
+            },
+            {
+              title: "Este mês",
+              render: (_, limit) => {
+                const u = usage.find((x) => x.limit_id === limit.id);
+                const percent = Number(u?.percent ?? 0);
+                const color =
+                  u?.status === "over" ? "#dc2626" : u?.status === "near" ? "#d97706" : "#64748b";
+                return (
+                  <div style={{ minWidth: 160 }}>
+                    <div className="num" style={{ fontSize: 13 }}>
+                      {formatMoney(u?.spent ?? 0)}{" "}
+                      <span className="muted">de {formatMoney(limit.monthly_amount)}</span>
+                    </div>
+                    <Progress
+                      percent={Math.min(percent, 100)}
+                      showInfo={false}
+                      size="small"
+                      strokeColor={color}
+                      style={{ margin: 0 }}
+                    />
+                  </div>
+                );
+              },
+            },
+            {
+              title: "",
+              align: "right",
+              width: 140,
+              render: (_, limit) => (
+                <Space size={0}>
+                  <Button type="link" size="small" onClick={() => open(limit)}>
+                    Editar
+                  </Button>
+                  <Popconfirm
+                    title="Excluir limite?"
+                    description="Os gastos marcados nele continuam, só sem o limite."
+                    onConfirm={() => remove.mutate(limit.id)}
+                  >
+                    <Button type="link" size="small" danger>
+                      Excluir
+                    </Button>
+                  </Popconfirm>
+                </Space>
+              ),
+            },
+          ]}
+        />
       )}
       <Modal
         title={editing === "new" ? "Novo limite" : "Editar limite"}

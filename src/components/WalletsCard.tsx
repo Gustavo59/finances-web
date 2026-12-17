@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Form, Input, Modal, Popconfirm, Tooltip } from "antd";
+import { Button, Card, Form, Input, Modal, Popconfirm, Table, Tooltip } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { accountsApi } from "../api/accounts";
 import { walletsApi } from "../api/trips";
@@ -42,7 +42,6 @@ export function WalletsCard() {
   return (
     <Card
       size="small"
-      style={{ marginTop: 12 }}
       title="Carteiras"
       extra={
         <Button
@@ -60,59 +59,89 @@ export function WalletsCard() {
           para cá é uma transferência; converter é uma transferência entre moedas.
         </span>
       ) : (
-        wallets.map((wallet) => {
-          const b = balances.find((x) => x.account_id === wallet.id);
-          return (
-            <div key={wallet.id} className="list-row" style={{ alignItems: "flex-start" }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 500 }}>{wallet.name}</div>
-                {(b?.currencies ?? []).length === 0 ? (
-                  <span className="muted" style={{ fontSize: 12 }}>
-                    Vazia
-                  </span>
+        <Table
+          size="small"
+          pagination={false}
+          rowKey="key"
+          dataSource={wallets.flatMap((wallet) => {
+            const list = (
+              balances.find((x) => x.account_id === wallet.id)?.currencies ?? []
+            ).filter((c) => c.currency !== "BRL" || Number(c.balance) !== 0);
+            const rows = list.length > 0 ? list : [null];
+            return rows.map((c, i) => ({
+              key: `${wallet.id}-${c?.currency ?? "none"}`,
+              wallet,
+              c,
+              first: i === 0,
+              span: rows.length,
+            }));
+          })}
+          columns={[
+            {
+              title: "Carteira",
+              onCell: (r) => ({ rowSpan: r.first ? r.span : 0 }),
+              render: (_, r) => <span style={{ fontWeight: 500 }}>{r.wallet.name}</span>,
+            },
+            {
+              title: "Saldo",
+              align: "right",
+              render: (_, r) =>
+                r.c ? (
+                  <b className="num">{formatCurrency(r.c.balance, r.c.currency)}</b>
                 ) : (
-                  b!.currencies.map((c) => {
-                    const rate =
-                      Number(c.bought_units) > 0
-                        ? Number(c.bought_cost) / Number(c.bought_units)
-                        : null;
-                    return (
-                      <div
-                        key={c.currency}
-                        style={{ fontSize: 13, display: "flex", gap: 12, flexWrap: "wrap" }}
-                      >
-                        <b className="num">{formatCurrency(c.balance, c.currency)}</b>
-                        {c.currency !== "BRL" && (
-                          <span className="muted">
-                            custou {formatMoney(c.cost)}
-                            {rate !== null && (
-                              <Tooltip
-                                title={`${formatMoney(c.bought_cost)} viraram ${formatCurrency(c.bought_units, c.currency)}; taxas mostradas: ${formatMoney(c.fees)}`}
-                              >
-                                {" "}
-                                · comprado a {formatMoney(rate < 0.1 ? rate * 1000 : rate)}
-                                {rate < 0.1 ? ` por mil ${c.currency}` : ` por ${c.currency}`}
-                              </Tooltip>
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-              <Popconfirm
-                title="Excluir carteira?"
-                description="Os lançamentos e conversões dela serão excluídos junto."
-                onConfirm={() => remove.mutate(wallet.id)}
-              >
-                <Button danger type="text">
-                  Excluir
-                </Button>
-              </Popconfirm>
-            </div>
-          );
-        })
+                  <span className="muted">vazia</span>
+                ),
+            },
+            {
+              title: "Custou",
+              align: "right",
+              render: (_, r) =>
+                r.c && r.c.currency !== "BRL" ? (
+                  <span className="num">{formatMoney(r.c.cost)}</span>
+                ) : (
+                  <span className="muted">—</span>
+                ),
+            },
+            {
+              title: (
+                <Tooltip title="Reais que saíram ÷ moeda que chegou, nas conversões para esta carteira (taxas incluídas)">
+                  Câmbio médio
+                </Tooltip>
+              ),
+              align: "right",
+              render: (_, r) => {
+                if (!r.c || Number(r.c.bought_units) === 0) return <span className="muted">—</span>;
+                const rate = Number(r.c.bought_cost) / Number(r.c.bought_units);
+                return (
+                  <Tooltip
+                    title={`${formatMoney(r.c.bought_cost)} viraram ${formatCurrency(r.c.bought_units, r.c.currency)}; taxas mostradas: ${formatMoney(r.c.fees)}`}
+                  >
+                    <span className="num">
+                      {rate < 0.1 ? `${formatMoney(rate * 1000)} / mil` : formatMoney(rate)}
+                    </span>
+                  </Tooltip>
+                );
+              },
+            },
+            {
+              title: "",
+              align: "right",
+              width: 80,
+              onCell: (r) => ({ rowSpan: r.first ? r.span : 0 }),
+              render: (_, r) => (
+                <Popconfirm
+                  title="Excluir carteira?"
+                  description="Os lançamentos e conversões dela serão excluídos junto."
+                  onConfirm={() => remove.mutate(r.wallet.id)}
+                >
+                  <Button type="link" size="small" danger>
+                    Excluir
+                  </Button>
+                </Popconfirm>
+              ),
+            },
+          ]}
+        />
       )}
       <Modal
         title="Nova carteira"

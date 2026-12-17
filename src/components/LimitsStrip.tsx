@@ -1,31 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, Progress } from "antd";
 import { limitsApi } from "../api/limits";
-import { walletsApi } from "../api/trips";
-import { useAccounts } from "../context/AccountContext";
-import { formatCurrency } from "../utils/currency";
 import { formatMoney } from "./Money";
 
 /** The dashboard's line for this month's spending limits (warning at 80%,
- * red past the ceiling) and what sits in the wallets. Hidden when there is
- * neither. */
+ * red past the ceiling). Hidden when there are none. */
 export function LimitsStrip() {
-  const { wallets } = useAccounts();
   const limits = useQuery({ queryKey: ["limits"], queryFn: limitsApi.list }).data ?? [];
   const usage =
     useQuery({ queryKey: ["dashboard", "limits"], queryFn: () => limitsApi.usage() }).data ?? [];
-  const balances =
-    useQuery({
-      queryKey: ["dashboard", "wallets"],
-      queryFn: walletsApi.balances,
-      enabled: wallets.length > 0,
-    }).data ?? [];
-  const held = balances.flatMap((b) =>
-    b.currencies
-      .filter((c) => Number(c.balance) !== 0)
-      .map((c) => ({ ...c, wallet: wallets.find((w) => w.id === b.account_id)?.name })),
-  );
-  if (limits.length === 0 && held.length === 0) return null;
+  if (limits.length === 0) return null;
 
   return (
     <Card size="small">
@@ -59,22 +43,6 @@ export function LimitsStrip() {
             </div>
           );
         })}
-        {held.length > 0 && (
-          <div>
-            <div className="muted" style={{ fontSize: 12 }}>
-              Nas carteiras
-            </div>
-            {held.map((c) => (
-              <div key={`${c.wallet}-${c.currency}`} style={{ fontSize: 13 }}>
-                <b className="num">{formatCurrency(c.balance, c.currency)}</b>{" "}
-                <span className="muted">
-                  {c.wallet}
-                  {c.currency !== "BRL" && ` · custou ${formatMoney(c.cost)}`}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </Card>
   );

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { LimitsStrip } from "../components/LimitsStrip";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton, Table, Tooltip } from "antd";
-import { Line } from "@ant-design/plots";
 import dayjs from "dayjs";
 import { budgetsApi } from "../api/budgets";
 import { dashboardApi } from "../api/dashboard";
@@ -16,7 +15,9 @@ import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
 import { LastTransactionsCard } from "../components/LastTransactionsCard";
 import { PageHeader } from "../components/PageHeader";
-import { formatMoney, formatMoneyCompact } from "../components/Money";
+import { formatMoney } from "../components/Money";
+import { walletsApi } from "../api/trips";
+import { formatCurrency } from "../utils/currency";
 import { getPeriodRange, type Period } from "../components/PeriodSelector";
 
 const SCOPE_KEY = "dashboard-scope";
@@ -30,7 +31,7 @@ const SCOPE_KEY = "dashboard-scope";
  * as a dot, red only for negative amounts.
  */
 export function DashboardPage({ period }: { period: Period }) {
-  const { accounts } = useAccounts();
+  const { accounts, wallets } = useAccounts();
   const [scope, setScopeState] = useState<string | null>(() => localStorage.getItem(SCOPE_KEY));
   const setScope = (id: string | null) => {
     setScopeState(id);
@@ -78,10 +79,13 @@ export function DashboardPage({ period }: { period: Period }) {
   const sum = (pick: (b: Budget) => string) =>
     inScope.reduce((total, b) => total + Number(pick(b)), 0);
 
-  const projectionQuery = useQuery({
-    queryKey: ["dashboard", "projection", scopeId],
-    queryFn: () => dashboardApi.projection(scopeId, 6),
-  });
+  // Wallets sit under the verbas in the same card: money of his own, just kept apart.
+  const walletBalances =
+    useQuery({
+      queryKey: ["dashboard", "wallets"],
+      queryFn: walletsApi.balances,
+      enabled: wallets.length > 0,
+    }).data ?? [];
   const commitmentsQuery = useQuery({
     queryKey: ["dashboard", "commitments", scopeId],
     queryFn: () => dashboardApi.commitments(scopeId),
@@ -127,13 +131,6 @@ export function DashboardPage({ period }: { period: Period }) {
     );
   }
 
-  const chartData = (projectionQuery.data?.projection ?? []).flatMap((point) => {
-    const month = dayjs(`${point.month}-01`).format("MMM/YY");
-    return [
-      { month, series: "Saldo", balance: Number(point.balance) },
-      { month, series: "Com devedor", balance: Number(point.balance_with_debt) },
-    ];
-  });
   const loading = budgetsQuery.isLoading;
   const negativeCount = inScope.filter((b) => Number(b.balance) < 0).length;
   const salary = futureMonth ? futureMonth.salary : budgetsQuery.data?.monthly_salary;
@@ -199,7 +196,7 @@ export function DashboardPage({ period }: { period: Period }) {
         {!futureTarget && <LimitsStrip />}
       </div>
 
-      <div className="dashboard__row dashboard__row--wide">
+      <div className={`dashboard__row ${wallets.length > 0 ? "dashboard__row--wide" : ""}`}>
         <Card title="Verbas" size="small" className="fill-card" styles={{ body: { padding: 0 } }}>
           <Table
             size="small"
@@ -283,48 +280,32 @@ export function DashboardPage({ period }: { period: Period }) {
             }
           />
         </Card>
-        <Card
-          title="Saldo projetado"
-          extra={
-            <Tooltip title="Fim de cada mês: verbas, recorrentes e lançamentos futuros. 'Com devedor' desconta as despesas dos meses seguintes.">
-              <span className="muted" style={{ fontSize: 12 }}>
-                próximos 6 meses
-              </span>
-            </Tooltip>
-          }
-          size="small"
-          className="fill-card"
-          styles={{ body: { overflow: "hidden" } }}
-        >
-          {projectionQuery.isLoading ? (
-            <Skeleton active />
-          ) : (
-            <div style={{ height: "100%", minHeight: 160 }}>
-              <Line
-                data={chartData}
-                xField="month"
-                yField="balance"
-                colorField="series"
-                autoFit
-                shapeField="smooth"
-                scale={{ color: { range: ["#0f172a", "#94a3b8"] } }}
-                style={{ lineWidth: 2 }}
-                axis={{
-                  y: {
-                    labelFormatter: (v: number) => formatMoneyCompact(v),
-                    grid: true,
-                    gridLineDash: [3, 3],
-                  },
-                  x: { line: false, tick: false },
-                }}
-                legend={{ color: { position: "top", layout: { justifyContent: "flex-end" } } }}
-                tooltip={{
-                  items: [{ channel: "y", valueFormatter: (v: number) => formatMoney(v) }],
-                }}
-              />
-            </div>
-          )}
-        </Card>
+        {wallets.length > 0 && (
+          <Card title="Carteiras" size="small" className="fill-card">
+            {wallets.map((w) => {
+              const held = (
+                walletBalances.find((b) => b.account_id === w.id)?.currencies ?? []
+              ).filter((c) => Number(c.balance) !== 0);
+              return (
+                <div key={w.id} className="wallet-line">
+                  <div className="wallet-line__name">{w.name}</div>
+                  {held.length === 0 ? (
+                    <div className="muted">vazia</div>
+                  ) : (
+                    held.map((c) => (
+                      <div key={c.currency} className="wallet-line__row">
+                        <b className="num">{formatCurrency(c.balance, c.currency)}</b>
+                        {c.currency !== "BRL" && (
+                          <span className="muted num">custou {formatMoney(c.cost)}</span>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+        )}
       </div>
 
       <div className={`dashboard__row ${futureMonth ? "dashboard__row--3" : "dashboard__row--4"}`}>

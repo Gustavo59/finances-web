@@ -9,7 +9,11 @@ export interface Account {
   receives_remainder: boolean;
   /** Estimated yield in percent a month, projection only (e.g. "0.800"). */
   monthly_yield: string | null;
+  /** "budget": a verba in reais. "wallet": money kept apart (Revolut, Nomad), any currency, outside the verbas. */
+  kind: AccountKind;
 }
+
+export type AccountKind = "budget" | "wallet";
 
 export type AccountInput = Omit<Account, "id">;
 
@@ -52,6 +56,12 @@ export interface Transaction {
   recurrence_id: string | null;
   /** Tagged with a goal of its account: the flow belongs to that goal alone. */
   goal_id: string | null;
+  /** Counts against this spending limit of its account (e.g. Desejos). */
+  limit_id: string | null;
+  /** Part of this trip. */
+  trip_id: string | null;
+  /** ISO code of `amount` — always BRL in a verba. */
+  currency: string;
 }
 
 export interface TransactionInput {
@@ -59,6 +69,9 @@ export interface TransactionInput {
   category_id?: string | null;
   subcategory_id?: string | null;
   goal_id?: string | null;
+  limit_id?: string | null;
+  trip_id?: string | null;
+  currency?: string;
   direction: TransactionDirection;
   amount: string;
   date: string;
@@ -77,6 +90,8 @@ export interface InstallmentPurchase {
   note: string | null;
   /** Paid off early on this day (the installments still due moved to it). */
   settled_on: string | null;
+  limit_id: string | null;
+  trip_id: string | null;
   transactions: Transaction[];
 }
 
@@ -85,6 +100,8 @@ export interface InstallmentPurchaseInput {
   category_id?: string | null;
   subcategory_id?: string | null;
   goal_id?: string | null;
+  limit_id?: string | null;
+  trip_id?: string | null;
   description: string;
   total_amount: string;
   installment_count: number;
@@ -199,13 +216,28 @@ export interface Transfer {
   id: string;
   from_account_id: string;
   to_account_id: string;
+  /** What leaves, in from_currency (fee included). */
   amount: string;
+  from_currency: string;
+  /** What arrives, in to_currency (= amount when it is the same currency). */
+  to_amount: string;
+  to_currency: string;
+  /** Fee the provider showed, in from_currency — already inside amount. */
+  fee: string | null;
   date: string;
   note: string | null;
   transactions: Transaction[];
 }
 
-export type TransferInput = Omit<Transfer, "id" | "transactions">;
+export type TransferInput = Omit<
+  Transfer,
+  "id" | "transactions" | "from_currency" | "to_currency" | "to_amount" | "fee"
+> & {
+  from_currency?: string;
+  to_currency?: string;
+  to_amount?: string | null;
+  fee?: string | null;
+};
 
 /** A bill (or income) launched as a transaction on `day_of_month` of every month, start..end (YYYY-MM-01). */
 export interface Recurrence {
@@ -296,6 +328,8 @@ export interface FutureAccountMonth {
   yield_amount: string;
   /** Net of transactions and recurring bills/income in the month. */
   flows: string;
+  /** Spending expected by the account's limits (negative). */
+  limits: string;
   planned: FuturePlanned[];
 }
 
@@ -304,4 +338,58 @@ export interface FutureMonth {
   salary: string | null;
   total_balance: string;
   accounts: FutureAccountMonth[];
+}
+
+/** A monthly ceiling for one kind of spending in a verba (e.g. Desejos); expected spending in the projection. */
+export interface SpendingLimit {
+  id: string;
+  account_id: string;
+  name: string;
+  monthly_amount: string;
+}
+
+export interface LimitUsage {
+  limit_id: string;
+  month: string;
+  spent: string;
+  monthly_amount: string;
+  left: string;
+  percent: string;
+  status: "ok" | "near" | "over";
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  note: string | null;
+}
+
+export type TripInput = Omit<Trip, "id">;
+
+export interface TripSummary {
+  trip_id: string;
+  /** Reais spent, net of reimbursements. */
+  total: string;
+  by_currency: { currency: string; spent: string; value: string }[];
+  by_category: { category_id: string | null; value: string }[];
+  /** Transaction id -> its value in reais (signed). */
+  values: Record<string, string>;
+}
+
+export interface WalletCurrency {
+  currency: string;
+  balance: string;
+  /** What those units cost in reais (average cost). */
+  cost: string;
+  bought_cost: string;
+  bought_units: string;
+  fees: string;
+}
+
+export interface WalletBalance {
+  account_id: string;
+  currencies: WalletCurrency[];
+  cost: string;
 }

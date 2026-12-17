@@ -4,7 +4,12 @@ import { accountsApi } from "../api/accounts";
 import type { Account } from "../api/types";
 
 interface AccountContextValue {
+  /** The verbas (budgets in reais) — what every budget page works with. */
   accounts: Account[];
+  /** Money kept apart, in any currency (Revolut, Nomad). */
+  wallets: Account[];
+  /** Both: where a transaction or transfer can happen. */
+  allAccounts: Account[];
   isLoading: boolean;
   selectedAccountId: string | null;
   setSelectedAccountId: (id: string) => void;
@@ -13,10 +18,12 @@ interface AccountContextValue {
 const AccountContext = createContext<AccountContextValue | null>(null);
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { data: accounts = [], isLoading } = useQuery({
+  const { data: allAccounts = [], isLoading } = useQuery({
     queryKey: ["accounts"],
     queryFn: accountsApi.list,
   });
+  const accounts = useMemo(() => allAccounts.filter((a) => a.kind !== "wallet"), [allAccounts]);
+  const wallets = useMemo(() => allAccounts.filter((a) => a.kind === "wallet"), [allAccounts]);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,8 +33,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [accounts, selectedAccountId]);
 
   const value = useMemo(
-    () => ({ accounts, isLoading, selectedAccountId, setSelectedAccountId }),
-    [accounts, isLoading, selectedAccountId],
+    () => ({ accounts, wallets, allAccounts, isLoading, selectedAccountId, setSelectedAccountId }),
+    [accounts, wallets, allAccounts, isLoading, selectedAccountId],
   );
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;

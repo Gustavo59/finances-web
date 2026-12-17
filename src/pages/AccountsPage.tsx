@@ -26,6 +26,8 @@ import { planningApi } from "../api/planning";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
 import { RecoveryTag } from "../components/BudgetBits";
+import { LimitsCard } from "../components/LimitsCard";
+import { WalletsCard } from "../components/WalletsCard";
 import { TransferModal, type TransferDefaults } from "../components/TransferModal";
 import { allocationFor, formatMonth } from "../utils/budgets";
 import { pickRandomAccountColor } from "../utils/colors";
@@ -97,7 +99,7 @@ export function AccountsPage() {
       };
       const account =
         editing === "new"
-          ? await accountsApi.create({ ...body, icon: null })
+          ? await accountsApi.create({ ...body, icon: null, kind: "budget" })
           : await accountsApi.update(editing!.id, body);
       // The remainder account's budget comes from the salary, not from its own rows.
       if (values.receives_remainder) return;
@@ -240,6 +242,9 @@ export function AccountsPage() {
           })}
         </Space>
       )}
+
+      <LimitsCard />
+      <WalletsCard />
 
       <TransferModal
         open={cover !== null}

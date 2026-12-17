@@ -36,9 +36,9 @@ const HORIZONS = [
   { label: "5 anos", value: 60 },
   { label: "10 anos", value: 120 },
 ];
-const HIDDEN_KEY = "future-hidden-accounts";
-/** Spending budgets ("always spent"): left out of the future view until the user picks them. */
-const SPENDING_BY_DEFAULT = ["pessoal", "contas", "moradia"];
+const HIDDEN_KEY = "future-hidden-accounts-v2";
+/** Budgets always spent by the end of the month (bills): left out of the future view until the user picks them. Pessoal holds the savings since Metas merged into it. */
+const SPENDING_BY_DEFAULT = ["contas"];
 
 const SHADES = ["#0f172a", "#475569", "#94a3b8", "#cbd5e1", "#64748b", "#1e293b"];
 
@@ -207,6 +207,9 @@ export function FuturePage() {
                   )}
                   {Number(row.flows) !== 0 && (
                     <div>Contas e parcelas: {formatMoney(row.flows)}</div>
+                  )}
+                  {Number(row.limits ?? 0) !== 0 && (
+                    <div>Limites (gasto previsto): {formatMoney(row.limits)}</div>
                   )}
                   <div>Com devedor: {formatMoney(row.balance_with_debt)}</div>
                 </div>

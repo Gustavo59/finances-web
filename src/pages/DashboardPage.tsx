@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LimitsStrip } from "../components/LimitsStrip";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton, Table, Tooltip } from "antd";
 import { Line } from "@ant-design/plots";
@@ -190,6 +191,8 @@ export function DashboardPage({ period }: { period: Period }) {
           </div>
         </div>
       </Card>
+
+      {!futureTarget && <LimitsStrip />}
 
       <div className="dashboard__row dashboard__row--wide">
         <Card title="Verbas" size="small" className="fill-card" styles={{ body: { padding: 0 } }}>

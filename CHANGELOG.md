@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Spending limits ("Limites de gasto" in Contas): a monthly ceiling for one kind of spending in a verba (e.g. Desejos R$ 2.500 in Pessoal). A new expense or installment purchase can be tagged with one; the dashboard shows this month's usage, warning at 80% and red past the ceiling. Futuro shows the spending the limits expect.
+- Wallets ("Carteiras" in Contas): money kept apart from the verbas (Revolut, Nomad), in any currency, with each currency's balance, what it cost in reais and the effective exchange rate. Transactions in a wallet carry their currency.
+- Exchanges: the transfer modal moves between currencies when a wallet is involved — what leaves (fee included), what arrives, the fee shown and the effective rate — also inside one wallet.
+- Viagens (`/trips`): what each trip cost in reais, adding up everything tagged with it from any verba or wallet (other currencies at what they cost; reimbursements reduce it), per currency and category. New transactions dated inside a trip come tagged with it.
+
+### Changed
+
+- Verba lists, the dashboard and Futuro only show verbas; wallets live in their own card. Futuro now hides only Contas by default (Pessoal holds the savings).
+
 ## [0.15.0] - 2026-12-16
 
 ### Removed

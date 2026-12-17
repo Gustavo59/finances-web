@@ -7,6 +7,8 @@ export interface ListTransactionsParams {
   date_from?: string;
   date_to?: string;
   limit?: number;
+  trip_id?: string;
+  limit_id?: string;
 }
 
 export const transactionsApi = {

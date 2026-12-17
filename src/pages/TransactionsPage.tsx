@@ -22,6 +22,9 @@ import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { transfersApi } from "../api/transfers";
 import { goalsApi } from "../api/goals";
+import { limitsApi } from "../api/limits";
+import { tripsApi } from "../api/trips";
+import { formatCurrency } from "../utils/currency";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
@@ -55,6 +58,8 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 ];
 
 function signedAmount(transaction: Transaction): number {
+  // Totals are in reais: a wallet's rows in another currency stay out of them.
+  if (transaction.currency && transaction.currency !== "BRL") return 0;
   const amount = Number(transaction.amount);
   return transaction.direction === "expense" ? -amount : amount;
 }
@@ -71,7 +76,7 @@ function capitalize(text: string): string {
  * reflect the sort order.
  */
 export function TransactionsPage({ period }: { period: Period }) {
-  const { accounts } = useAccounts();
+  const { accounts, allAccounts } = useAccounts();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -90,6 +95,10 @@ export function TransactionsPage({ period }: { period: Period }) {
   });
   const { data: goals = [] } = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list });
   const goalById = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals]);
+  const { data: trips = [] } = useQuery({ queryKey: ["trips"], queryFn: tripsApi.list });
+  const { data: limits = [] } = useQuery({ queryKey: ["limits"], queryFn: limitsApi.list });
+  const tripById = useMemo(() => new Map(trips.map((t) => [t.id, t])), [trips]);
+  const limitById = useMemo(() => new Map(limits.map((l) => [l.id, l])), [limits]);
   const transferById = useMemo(() => new Map(transfers.map((t) => [t.id, t])), [transfers]);
 
   const { from, to } = getPeriodRange(period);
@@ -130,7 +139,7 @@ export function TransactionsPage({ period }: { period: Period }) {
       ),
   });
 
-  const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const accountById = useMemo(() => new Map(allAccounts.map((a) => [a.id, a])), [allAccounts]);
   const categoryById = useMemo(
     () => new Map(categoriesQuery.data?.map((c) => [c.id, c])),
     [categoriesQuery.data],
@@ -334,14 +343,30 @@ export function TransactionsPage({ period }: { period: Period }) {
             {transaction.goal_id && (
               <Tag bordered={false}>🎯 {goalById.get(transaction.goal_id)?.name ?? "Meta"}</Tag>
             )}
+            {transaction.limit_id && (
+              <Tag bordered={false}>{limitById.get(transaction.limit_id)?.name ?? "Limite"}</Tag>
+            )}
+            {transaction.trip_id && (
+              <Tag bordered={false}>✈ {tripById.get(transaction.trip_id)?.name ?? "Viagem"}</Tag>
+            )}
           </div>
         </div>
-        <Money
-          value={
-            transaction.direction === "expense" ? `-${transaction.amount}` : transaction.amount
-          }
-          flow
-        />
+        {transaction.currency && transaction.currency !== "BRL" ? (
+          <span
+            className="num"
+            style={transaction.direction === "income" ? { color: "#16a34a" } : undefined}
+          >
+            {transaction.direction === "expense" ? "-" : "+"}
+            {formatCurrency(transaction.amount, transaction.currency)}
+          </span>
+        ) : (
+          <Money
+            value={
+              transaction.direction === "expense" ? `-${transaction.amount}` : transaction.amount
+            }
+            flow
+          />
+        )}
         {editable && (
           <Popconfirm
             title="Excluir transação?"
@@ -396,7 +421,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           optionFilterProp="label"
           value={accountIds}
           onChange={setAccountIds}
-          options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+          options={allAccounts.map((a) => ({ value: a.id, label: a.name }))}
         />
         <Select
           mode="multiple"

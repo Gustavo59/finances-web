@@ -7,6 +7,7 @@ import {
   PlusOutlined,
   FundProjectionScreenOutlined,
   AimOutlined,
+  CompassOutlined,
   RetweetOutlined,
   SwapOutlined,
   TagsOutlined,
@@ -24,6 +25,7 @@ import { CategoriesPage } from "./pages/CategoriesPage";
 import { RecurringPage } from "./pages/RecurringPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { FuturePage } from "./pages/FuturePage";
+import { TripsPage } from "./pages/TripsPage";
 import { AddTransactionModal } from "./components/AddTransactionModal";
 import { TransferModal } from "./components/TransferModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
@@ -46,6 +48,7 @@ const NAV_ITEMS = [
     icon: <FundProjectionScreenOutlined />,
     label: <Link to="/future">Futuro</Link>,
   },
+  { key: "/trips", icon: <CompassOutlined />, label: <Link to="/trips">Viagens</Link> },
   { key: "/goals", icon: <AimOutlined />, label: <Link to="/goals">Metas</Link> },
   {
     key: "/recurring",
@@ -127,6 +130,7 @@ function App() {
             <Route path="/recurring" element={<RecurringPage />} />
             <Route path="/goals" element={<GoalsPage />} />
             <Route path="/future" element={<FuturePage />} />
+            <Route path="/trips" element={<TripsPage />} />
           </Routes>
         </Layout.Content>
       </Layout>

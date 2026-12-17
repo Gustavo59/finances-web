@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-17
+
 ### Changed
 
 - "Gastos por categoria" uses each category's own color (related kinds share a hue family) instead of a gray ramp.

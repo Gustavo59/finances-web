@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-17
+
 ### Added
 
 - Spending limits ("Limites de gasto" in Contas): a monthly ceiling for one kind of spending in a verba (e.g. Desejos R$ 2.500 in Pessoal). A new expense or installment purchase can be tagged with one; the dashboard shows this month's usage, warning at 80% and red past the ceiling. Futuro shows the spending the limits expect.

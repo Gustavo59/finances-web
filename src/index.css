@@ -96,6 +96,12 @@ body {
   min-height: 640px;
 }
 
+.dashboard__top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .dashboard__row {
   display: grid;
   gap: 12px;

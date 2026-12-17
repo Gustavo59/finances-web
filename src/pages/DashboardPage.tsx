@@ -142,57 +142,62 @@ export function DashboardPage({ period }: { period: Period }) {
 
   return (
     <div className="dashboard">
-      <Card size="small" className="summary-card">
-        <div className="summary-card__item summary-card__item--title">
-          <div className="summary-card__label">
-            {futureTarget ? `Projeção para o fim de ${futureTarget.format("MMM/YY")}` : "Mostrando"}
-          </div>
-          <div className="summary-card__scope">
+      {/* Top of the grid: the summary and the limits strip share one row track. */}
+      <div className="dashboard__top">
+        <Card size="small" className="summary-card">
+          <div className="summary-card__item summary-card__item--title">
+            <div className="summary-card__label">
+              {futureTarget
+                ? `Projeção para o fim de ${futureTarget.format("MMM/YY")}`
+                : "Mostrando"}
+            </div>
+            <div className="summary-card__scope">
+              {scopeAccount ? (
+                <>
+                  <span className="dot" style={{ background: scopeAccount.color }} />
+                  {scopeAccount.name}
+                </>
+              ) : (
+                "Todas as contas"
+              )}
+            </div>
             {scopeAccount ? (
-              <>
-                <span className="dot" style={{ background: scopeAccount.color }} />
-                {scopeAccount.name}
-              </>
+              <a className="summary-card__hint summary-card__link" onClick={() => setScope(null)}>
+                ← ver todas
+              </a>
             ) : (
-              "Todas as contas"
+              <div className="summary-card__hint">clique numa verba para filtrar</div>
             )}
           </div>
-          {scopeAccount ? (
-            <a className="summary-card__hint summary-card__link" onClick={() => setScope(null)}>
-              ← ver todas
-            </a>
-          ) : (
-            <div className="summary-card__hint">clique numa verba para filtrar</div>
-          )}
-        </div>
-        <SummaryItem label="Saldo" value={sum((b) => b.balance)} loading={loading} />
-        <SummaryItem
-          label="Com devedor"
-          value={sum((b) => b.balance_with_debt)}
-          loading={loading}
-        />
-        <SummaryItem
-          label="Comprometido"
-          value={sum((b) => b.committed)}
-          loading={loading}
-          neutral
-        />
-        <div className="summary-card__item">
-          <div className="summary-card__label">Verbas por mês</div>
-          <div className="summary-card__value summary-card__value--small">
-            {loading ? "—" : formatMoney(sum((b) => b.monthly_amount))}
+          <SummaryItem label="Saldo" value={sum((b) => b.balance)} loading={loading} />
+          <SummaryItem
+            label="Com devedor"
+            value={sum((b) => b.balance_with_debt)}
+            loading={loading}
+          />
+          <SummaryItem
+            label="Comprometido"
+            value={sum((b) => b.committed)}
+            loading={loading}
+            neutral
+          />
+          <div className="summary-card__item">
+            <div className="summary-card__label">Verbas por mês</div>
+            <div className="summary-card__value summary-card__value--small">
+              {loading ? "—" : formatMoney(sum((b) => b.monthly_amount))}
+            </div>
+            <div className="summary-card__hint">
+              {!scopeId && salary != null
+                ? `de ${formatMoney(salary)} de salário`
+                : negativeCount > 0
+                  ? `${negativeCount} ${negativeCount === 1 ? "verba negativa" : "verbas negativas"}`
+                  : "tudo no positivo"}
+            </div>
           </div>
-          <div className="summary-card__hint">
-            {!scopeId && salary != null
-              ? `de ${formatMoney(salary)} de salário`
-              : negativeCount > 0
-                ? `${negativeCount} ${negativeCount === 1 ? "verba negativa" : "verbas negativas"}`
-                : "tudo no positivo"}
-          </div>
-        </div>
-      </Card>
+        </Card>
 
-      {!futureTarget && <LimitsStrip />}
+        {!futureTarget && <LimitsStrip />}
+      </div>
 
       <div className="dashboard__row dashboard__row--wide">
         <Card title="Verbas" size="small" className="fill-card" styles={{ body: { padding: 0 } }}>

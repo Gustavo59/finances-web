@@ -28,7 +28,7 @@ export function LimitsStrip() {
   if (limits.length === 0 && held.length === 0) return null;
 
   return (
-    <Card size="small" style={{ marginBottom: 12 }}>
+    <Card size="small">
       <div style={{ display: "flex", gap: 32, flexWrap: "wrap", alignItems: "center" }}>
         {limits.map((limit) => {
           const u = usage.find((x) => x.limit_id === limit.id);

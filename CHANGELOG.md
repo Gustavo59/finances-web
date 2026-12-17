@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard on wide screens: the limits strip took a row of the full-height grid and squeezed "Verbas" and "Saldo projetado" to nothing; it now shares the top row with the summary.
+
 ## [0.16.0] - 2026-12-17
 
 ### Added

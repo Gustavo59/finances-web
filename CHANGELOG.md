@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-17
+
 ### Added
 
 - Recurring bills can repeat every year ("Repete: Todo ano"): the full amount on the renewal date; the list shows "todo ano em dd/mm".

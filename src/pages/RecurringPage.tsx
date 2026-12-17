@@ -141,13 +141,61 @@ export function RecurringPage() {
       .date(Math.min(day, startMonth.daysInMonth()))
       .isBefore(dayjs().add(1, "day"), "day");
 
-  const active = recurrences.filter((r) => r.next_date !== null);
-  const monthlyBills = active
-    .filter((r) => r.direction === "expense")
-    .reduce((sum, r) => sum + Number(r.amount), 0);
-  const monthlyIncome = active
-    .filter((r) => r.direction === "income")
-    .reduce((sum, r) => sum + Number(r.amount), 0);
+  // Now: started by this month and still launching. Ahead: start in a later month
+  // (only the projection counts them). Ended: nothing left to launch.
+  const thisMonth = dayjs().startOf("month").format("YYYY-MM-DD");
+  const ended = recurrences.filter((r) => r.next_date === null);
+  const current = recurrences.filter((r) => r.next_date !== null && r.start_month <= thisMonth);
+  const ahead = recurrences.filter((r) => r.next_date !== null && r.start_month > thisMonth);
+  const aheadByMonth = [...new Set(ahead.map((r) => r.start_month))]
+    .sort()
+    .map((month) => ({ month, items: ahead.filter((r) => r.start_month === month) }));
+  const total = (list: Recurrence[], direction: TransactionDirection) =>
+    list.filter((r) => r.direction === direction).reduce((sum, r) => sum + Number(r.amount), 0);
+  const monthlyBills = total(current, "expense");
+  const monthlyIncome = total(current, "income");
+
+  const renderRow = (r: Recurrence) => {
+    const account = accountById.get(r.account_id);
+    const category = r.category_id ? categoryById.get(r.category_id) : undefined;
+    const sub = r.subcategory_id ? subcategoryById.get(r.subcategory_id) : undefined;
+    return (
+      <div key={r.id} className="list-row" style={{ cursor: "pointer" }} onClick={() => open(r)}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 500 }}>{r.description}</div>
+          <Space size={4} wrap style={{ marginTop: 2 }}>
+            {account && <Tag bordered={false}>{account.name}</Tag>}
+            {category && (
+              <Tag bordered={false}>{sub ? `${category.name} › ${sub.name}` : category.name}</Tag>
+            )}
+            <Tag>
+              dia {r.day_of_month} · desde {formatMonth(r.start_month)}
+              {r.end_month ? ` até ${formatMonth(r.end_month)}` : ""}
+            </Tag>
+            {r.next_date ? (
+              <Tag bordered={false}>próximo: {dayjs(r.next_date).format("DD/MM/YYYY")}</Tag>
+            ) : (
+              <Tag>encerrada</Tag>
+            )}
+          </Space>
+        </div>
+        <Money value={r.direction === "expense" ? `-${r.amount}` : r.amount} flow />
+        <Popconfirm
+          title="Excluir recorrência?"
+          description="Para de lançar. As transações já lançadas continuam."
+          onConfirm={(e) => {
+            e?.stopPropagation();
+            removeMutation.mutate(r.id);
+          }}
+          onCancel={(e) => e?.stopPropagation()}
+        >
+          <Button danger type="text" onClick={(e) => e.stopPropagation()}>
+            Excluir
+          </Button>
+        </Popconfirm>
+      </div>
+    );
+  };
 
   return (
     <div>
@@ -157,10 +205,10 @@ export function RecurringPage() {
           <>
             Cada uma é lançada sozinha como transação no dia dela. As ainda não lançadas deste mês
             entram no saldo com devedor; as dos meses seguintes, na projeção.
-            {active.length > 0 && (
+            {current.length > 0 && (
               <>
                 {" "}
-                Por mês: <b>{formatMoney(monthlyBills)}</b> em contas
+                Pagando hoje: <b>{formatMoney(monthlyBills)}</b> por mês em contas
                 {monthlyIncome > 0 && (
                   <>
                     {" "}
@@ -191,55 +239,40 @@ export function RecurringPage() {
       ) : recurrences.length === 0 ? (
         <Empty description="Nenhuma conta recorrente ainda" />
       ) : (
-        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-          {recurrences.map((r) => {
-            const account = accountById.get(r.account_id);
-            const category = r.category_id ? categoryById.get(r.category_id) : undefined;
-            const sub = r.subcategory_id ? subcategoryById.get(r.subcategory_id) : undefined;
-            return (
-              <div
-                key={r.id}
-                className="list-row"
-                style={{ cursor: "pointer" }}
-                onClick={() => open(r)}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 500 }}>{r.description}</div>
-                  <Space size={4} wrap style={{ marginTop: 2 }}>
-                    {account && <Tag bordered={false}>{account.name}</Tag>}
-                    {category && (
-                      <Tag bordered={false}>
-                        {sub ? `${category.name} › ${sub.name}` : category.name}
-                      </Tag>
-                    )}
-                    <Tag>
-                      dia {r.day_of_month} · desde {formatMonth(r.start_month)}
-                      {r.end_month ? ` até ${formatMonth(r.end_month)}` : ""}
-                    </Tag>
-                    {r.next_date ? (
-                      <Tag bordered={false}>próximo: {dayjs(r.next_date).format("DD/MM/YYYY")}</Tag>
-                    ) : (
-                      <Tag>encerrada</Tag>
-                    )}
-                  </Space>
+        <Space orientation="vertical" size={20} style={{ width: "100%" }}>
+          <RecurringSection
+            title="Em vigor"
+            hint="Já começaram: lançadas todo mês no dia delas."
+            items={current}
+            empty="Nenhuma conta recorrente em vigor neste mês."
+            renderRow={renderRow}
+          />
+          {aheadByMonth.length > 0 && (
+            <div>
+              <div className="recurring-section__head">
+                <div>
+                  <div className="recurring-section__title">Começam no futuro</div>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    Ainda não pagas — só entram nas contas do Futuro, a partir do mês delas.
+                  </div>
                 </div>
-                <Money value={r.direction === "expense" ? `-${r.amount}` : r.amount} flow />
-                <Popconfirm
-                  title="Excluir recorrência?"
-                  description="Para de lançar. As transações já lançadas continuam."
-                  onConfirm={(e) => {
-                    e?.stopPropagation();
-                    removeMutation.mutate(r.id);
-                  }}
-                  onCancel={(e) => e?.stopPropagation()}
-                >
-                  <Button danger type="text" onClick={(e) => e.stopPropagation()}>
-                    Excluir
-                  </Button>
-                </Popconfirm>
               </div>
-            );
-          })}
+              <Space orientation="vertical" size={14} style={{ width: "100%" }}>
+                {aheadByMonth.map((g) => (
+                  <RecurringSection
+                    key={g.month}
+                    title={`A partir de ${formatMonth(g.month)}`}
+                    items={g.items}
+                    renderRow={renderRow}
+                    small
+                  />
+                ))}
+              </Space>
+            </div>
+          )}
+          {ended.length > 0 && (
+            <RecurringSection title="Encerradas" items={ended} renderRow={renderRow} />
+          )}
         </Space>
       )}
 
@@ -348,6 +381,64 @@ export function RecurringPage() {
           )}
         </Form>
       </Modal>
+    </div>
+  );
+}
+
+/** One group of recurring bills: a title with what it adds up to per month, then its rows. */
+function RecurringSection({
+  title,
+  hint,
+  items,
+  empty,
+  renderRow,
+  small,
+}: {
+  title: string;
+  hint?: string;
+  items: Recurrence[];
+  empty?: string;
+  renderRow: (r: Recurrence) => React.ReactNode;
+  small?: boolean;
+}) {
+  const bills = items
+    .filter((r) => r.direction === "expense")
+    .reduce((t, r) => t + Number(r.amount), 0);
+  const income = items
+    .filter((r) => r.direction === "income")
+    .reduce((t, r) => t + Number(r.amount), 0);
+  return (
+    <div>
+      <div className="recurring-section__head">
+        <div>
+          <div className={small ? "recurring-section__subtitle" : "recurring-section__title"}>
+            {title}
+          </div>
+          {hint && (
+            <div className="muted" style={{ fontSize: 12 }}>
+              {hint}
+            </div>
+          )}
+        </div>
+        {items.length > 0 && (
+          <div className="num" style={{ fontSize: 13 }}>
+            {bills > 0 && <b>{formatMoney(bills)}</b>}
+            {bills > 0 && <span className="muted">/mês</span>}
+            {income > 0 && (
+              <span style={{ color: "#16a34a", marginLeft: 8 }}>+{formatMoney(income)}/mês</span>
+            )}
+          </div>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <div className="muted" style={{ fontSize: 13 }}>
+          {empty}
+        </div>
+      ) : (
+        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+          {items.map(renderRow)}
+        </Space>
+      )}
     </div>
   );
 }

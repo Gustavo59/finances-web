@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Contas recorrentes split into "Em vigor" (already started, being paid), "Começam no futuro" grouped by the month they start (projection only) and "Encerradas", each with its monthly total; the header sums only what is paid today.
+
 ## [0.18.0] - 2026-12-17
 
 ### Changed

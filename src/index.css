@@ -484,3 +484,24 @@ body {
   font-size: 11px;
   color: #94a3b8;
 }
+
+/* ── Contas recorrentes ───────────────────────────────────────────────── */
+
+.recurring-section__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.recurring-section__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.recurring-section__subtitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}

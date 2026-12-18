@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-18
+
 ### Changed
 
 - Planejados are ordered by their next occurrence (a confirmed yearly one moves to next year) and say "próximo dd/mm/aaaa · último recebido/pago em …" instead of "confirmado até mm/aaaa"; a one-off that happened shows "aconteceu em …" at the end, without the confirm button.

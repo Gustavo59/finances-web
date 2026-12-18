@@ -71,7 +71,10 @@ export function FuturePage() {
   });
   const plannedQuery = useQuery({ queryKey: ["planned"], queryFn: planningApi.planned });
   const months = futureQuery.data ?? [];
-  const planned = plannedQuery.data ?? [];
+  // Soonest next occurrence first; the ones that already happened (one-offs) at the end.
+  const planned = [...(plannedQuery.data ?? [])].sort((a, b) =>
+    (a.next_date ?? "9999").localeCompare(b.next_date ?? "9999"),
+  );
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const remainderId = accounts.find((a) => a.receives_remainder)?.id;
   // Which budgets the view shows: the user's pick (kept in the browser), or by
@@ -329,10 +332,13 @@ export function FuturePage() {
                   {item.description} {item.yearly && <Tag bordered={false}>todo ano</Tag>}
                 </div>
                 <div className="mini-row__meta">
-                  {dayjs(item.date).format(item.yearly ? "DD [de] MMMM" : "DD/MM/YYYY")} ·{" "}
-                  {accountName.get(item.account_id)}
-                  {item.confirmed_through &&
-                    ` · confirmado até ${dayjs(item.confirmed_through).format("MM/YYYY")}`}
+                  {item.next_date
+                    ? `${item.yearly ? "próximo" : "em"} ${dayjs(item.next_date).format("DD/MM/YYYY")}`
+                    : `aconteceu em ${dayjs(item.confirmed_through ?? item.date).format("DD/MM/YYYY")}`}{" "}
+                  · {accountName.get(item.account_id)}
+                  {item.yearly &&
+                    item.confirmed_through &&
+                    ` · último ${item.direction === "income" ? "recebido" : "pago"} em ${dayjs(item.confirmed_through).format("DD/MM/YYYY")}`}
                 </div>
               </div>
               <Space size={4}>
@@ -343,15 +349,19 @@ export function FuturePage() {
                   {item.direction === "income" ? "+" : "−"}
                   {formatMoney(item.amount)}
                 </span>
-                <Popconfirm
-                  title="Aconteceu?"
-                  description="Lança a transação de verdade com esse valor e tira esta ocorrência da projeção."
-                  onConfirm={() => confirmMutation.mutate(item.id)}
-                >
-                  <Tooltip title="Confirmar (virou transação)">
-                    <Button type="text" size="small" icon={<CheckOutlined />} />
-                  </Tooltip>
-                </Popconfirm>
+                {item.next_date && (
+                  <Popconfirm
+                    title="Aconteceu?"
+                    description="Lança a transação de verdade com esse valor e tira esta ocorrência da projeção."
+                    onConfirm={() => confirmMutation.mutate(item.id)}
+                  >
+                    <Tooltip
+                      title={`Confirmar o de ${dayjs(item.next_date).format("DD/MM/YYYY")} (vira transação)`}
+                    >
+                      <Button type="text" size="small" icon={<CheckOutlined />} />
+                    </Tooltip>
+                  </Popconfirm>
+                )}
                 <Button type="text" size="small" onClick={() => open(item)}>
                   Editar
                 </Button>

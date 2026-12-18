@@ -310,9 +310,11 @@ export interface PlannedItem {
   date: string;
   yearly: boolean;
   confirmed_through: string | null;
+  /** Next occurrence not confirmed yet (a yearly one moves on a year once confirmed; null once a one-off happened). */
+  next_date: string | null;
 }
 
-export type PlannedItemInput = Omit<PlannedItem, "id" | "confirmed_through">;
+export type PlannedItemInput = Omit<PlannedItem, "id" | "confirmed_through" | "next_date">;
 
 export interface FuturePlanned {
   planned_id: string;

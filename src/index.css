@@ -505,3 +505,13 @@ body {
   font-weight: 600;
   color: #475569;
 }
+
+/* ── Transaction modal ────────────────────────────────────────────────── */
+
+.tx-form .ant-form-item {
+  margin-bottom: 14px;
+}
+
+.tx-form .ant-form-item-label {
+  padding-bottom: 4px;
+}

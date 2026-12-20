@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New/edit transaction modal redone to fit without scrolling: two columns (type and "Parcelado", amount and date, account and category, limit and note), the amount focused on open, Pessoal with its Desejos limit chosen by default, category searchable by typing (accents ignored), and trip / subcategory / goal under "Mais opções" (subcategory only when the category has any).
+
+### Added
+
+- "Criar outro" in the new transaction modal: after saving it stays open with the same choices and an empty amount, ready for the next one.
+
 ## [0.21.0] - 2026-12-18
 
 ### Changed

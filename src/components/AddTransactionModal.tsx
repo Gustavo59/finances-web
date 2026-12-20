@@ -1,6 +1,23 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DatePicker, Form, Input, InputNumber, Modal, Segmented, Select, Switch } from "antd";
+import {
+  Button,
+  Checkbox,
+  Col,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Switch,
+  message,
+} from "antd";
+import { DownOutlined, RightOutlined } from "@ant-design/icons";
+import type { InputNumberRef } from "@rc-component/input-number";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { installmentsApi } from "../api/installments";
@@ -13,20 +30,27 @@ import { CURRENCIES } from "../utils/currency";
 import { useAccounts } from "../context/AccountContext";
 import type { Transaction, TransactionDirection, TransactionInput } from "../api/types";
 
-/** Global "Add Transaction" flow, opened from the button in the app header
- * (see App.tsx) so it's reachable from any page — mirrors Wallet by
- * BudgetBakers, where "Record" lives in the header rather than being local
- * to one page. Includes its own Account select (defaulting to whatever's
- * selected in AccountContext) since, unlike the old page-local version,
- * this can be opened from pages that aren't scoped to a single account
- * view.
+/** "Pão de açúcar" and "pao de acucar" match each other. */
+const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+const wholeUnits = (currency: string) => ["JPY", "KRW", "CLP"].includes(currency);
+
+/** Global "Add Transaction" flow, opened from the header (see App.tsx), and
+ * the edit form when `transaction` is passed (TransactionsPage).
  *
- * Doubles as the edit form when `transaction` is passed (used by
- * TransactionsPage) — same fields, same validation, just create vs. update
- * underneath. The "Parcelado?" toggle only ever shows up when creating —
- * an installment-linked transaction can't be edited here (the backend
- * rejects it), and a plain transaction can't be turned into an installment
- * purchase after the fact.
+ * Laid out in two columns so it fits without scrolling: type and
+ * "Parcelado", amount and date, account and category, limit and note.
+ * Rarely used fields (trip, subcategory, goal) sit under "Mais opções".
+ * A new one opens with the amount focused, in Pessoal (the account that
+ * gets the rest of the salary) with its first limit (Desejos) chosen;
+ * "Criar outro" keeps everything after saving except the amount, for
+ * entering several in a row. The "Parcelado" toggle only shows up when
+ * creating — an installment-linked transaction can't be edited here (the
+ * backend rejects it), and a plain one can't become an installment purchase.
  */
 export function AddTransactionModal({
   open,
@@ -40,6 +64,9 @@ export function AddTransactionModal({
   const { accounts, wallets, allAccounts, selectedAccountId } = useAccounts();
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
+  const amountRef = useRef<InputNumberRef>(null);
+  const [again, setAgain] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
   const subcategoriesQuery = useQuery({
@@ -47,42 +74,64 @@ export function AddTransactionModal({
     queryFn: () => subcategoriesApi.list(),
   });
   const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list });
-  const accountId: string | undefined = Form.useWatch("account_id", form);
-  const accountGoals = (goalsQuery.data ?? []).filter((g) => g.account_id === accountId);
   const limitsQuery = useQuery({ queryKey: ["limits"], queryFn: limitsApi.list });
-  const accountLimits = (limitsQuery.data ?? []).filter((l) => l.account_id === accountId);
   const trips = useQuery({ queryKey: ["trips"], queryFn: tripsApi.list }).data ?? [];
-  const isWallet = allAccounts.find((a) => a.id === accountId)?.kind === "wallet";
-  const currency: string = Form.useWatch("currency", form) ?? "BRL";
+
+  const accountId: string | undefined = Form.useWatch("account_id", form);
   const categoryId = Form.useWatch("category_id", form);
   const direction: TransactionDirection | undefined = Form.useWatch("direction", form);
   const installment: boolean = Form.useWatch("installment", form) ?? false;
+  const currency: string = Form.useWatch("currency", form) ?? "BRL";
+  const tripId: string | undefined = Form.useWatch("trip_id", form);
+  const accountGoals = (goalsQuery.data ?? []).filter((g) => g.account_id === accountId);
+  const limitsOf = (id?: string) => (limitsQuery.data ?? []).filter((l) => l.account_id === id);
+  const accountLimits = limitsOf(accountId);
+  const isWallet = allAccounts.find((a) => a.id === accountId)?.kind === "wallet";
   const subcategoryOptions = (subcategoriesQuery.data ?? [])
     .filter((s) => s.category_id === categoryId)
     .map((s) => ({ value: s.id, label: s.name }));
+  const trip = trips.find((t) => t.id === tripId);
+
+  // Pessoal: the account that gets the rest of the salary, else the one picked in the header.
+  const defaultAccountId =
+    accounts.find((a) => a.receives_remainder)?.id ??
+    accounts.find((a) => normalize(a.name) === "pessoal")?.id ??
+    selectedAccountId ??
+    undefined;
+
+  const focusAmount = () => setTimeout(() => amountRef.current?.focus(), 60);
+
+  const done = (count = 1) => {
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    if (again && !transaction) {
+      // Same settings, a fresh amount, ready to type.
+      message.success(count > 1 ? "Parcelamento salvo" : "Transação salva");
+      form.setFieldValue("amount", undefined);
+      focusAmount();
+    } else {
+      onClose();
+    }
+  };
 
   const saveMutation = useMutation({
     mutationFn: (values: TransactionInput) =>
       transaction ? transactionsApi.update(transaction.id, values) : transactionsApi.create(values),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      onClose();
-    },
+    onSuccess: () => done(),
   });
 
   const installmentMutation = useMutation({
     mutationFn: installmentsApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      onClose();
+      done(2);
     },
   });
 
   useEffect(() => {
     if (!open) return;
+    // Focus right away too: afterOpenChange only fires once the opening animation ends.
+    focusAmount();
     form.resetFields();
     if (transaction) {
       form.setFieldsValue({
@@ -98,33 +147,78 @@ export function AddTransactionModal({
         currency: transaction.currency,
         note: transaction.note ?? undefined,
       });
+      setMoreOpen(
+        Boolean(transaction.trip_id || transaction.subcategory_id || transaction.goal_id),
+      );
     } else {
+      const today = dayjs();
+      const day = today.format("YYYY-MM-DD");
       form.setFieldsValue({
         direction: "expense",
         installment: false,
-        date: dayjs(),
+        date: today,
         currency: "BRL",
-        account_id: selectedAccountId ?? undefined,
+        account_id: defaultAccountId,
+        limit_id: limitsOf(defaultAccountId)[0]?.id,
+        trip_id: trips.find((t) => t.start_date <= day && day <= t.end_date)?.id,
       });
+      setMoreOpen(false);
     }
-  }, [open, transaction, selectedAccountId, form]);
+    // Only when it opens (or switches between new and editing): the lists loading later
+    // must not wipe what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, transaction]);
+
+  const accountOptions = [
+    { label: "Verbas", options: accounts.map((a) => ({ value: a.id, label: a.name })) },
+    ...(wallets.length > 0 && !installment
+      ? [{ label: "Carteiras", options: wallets.map((a) => ({ value: a.id, label: a.name })) }]
+      : []),
+  ];
+
+  const extras = [
+    trip && `viagem: ${trip.name}`,
+    form.getFieldValue("subcategory_id") && "subcategoria",
+    form.getFieldValue("goal_id") && "meta",
+  ].filter(Boolean);
 
   return (
     <Modal
       title={transaction ? "Editar transação" : "Nova transação"}
       open={open}
       onCancel={onClose}
-      onOk={() => form.submit()}
-      confirmLoading={saveMutation.isPending || installmentMutation.isPending}
+      width={640}
+      afterOpenChange={(visible) => visible && focusAmount()}
+      footer={
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          {transaction ? (
+            <span />
+          ) : (
+            <Checkbox checked={again} onChange={(e) => setAgain(e.target.checked)}>
+              Criar outro
+            </Checkbox>
+          )}
+          <Space>
+            <Button onClick={onClose}>Cancelar</Button>
+            <Button
+              type="primary"
+              loading={saveMutation.isPending || installmentMutation.isPending}
+              onClick={() => form.submit()}
+            >
+              Salvar
+            </Button>
+          </Space>
+        </div>
+      }
     >
       <Form
         form={form}
         layout="vertical"
+        requiredMark={false}
+        className="tx-form"
         onValuesChange={(changed) => {
           // Only clear the subcategory when the category changed on its own
-          // (the user picked a different one) — a programmatic
-          // setFieldsValue during prefill sets both together, so
-          // subcategory_id being part of the same batch means "leave it".
+          // (a prefill sets both together, so subcategory_id in the same batch means "leave it").
           if ("category_id" in changed && !("subcategory_id" in changed)) {
             form.setFieldValue("subcategory_id", undefined);
           }
@@ -136,13 +230,14 @@ export function AddTransactionModal({
               form.setFieldValue("currency", "BRL");
           }
           // A new transaction dated inside a trip comes tagged with it (still editable).
-          if ("date" in changed && !transaction && changed.date && !form.getFieldValue("trip_id")) {
+          if ("date" in changed && !transaction && changed.date) {
             const day = changed.date.format("YYYY-MM-DD");
-            const trip = trips.find((t) => t.start_date <= day && day <= t.end_date);
-            if (trip) form.setFieldValue("trip_id", trip.id);
+            const inside = trips.find((t) => t.start_date <= day && day <= t.end_date);
+            if (inside) form.setFieldValue("trip_id", inside.id);
           }
           if ("direction" in changed && changed.direction !== "expense") {
             form.setFieldValue("installment", false);
+            form.setFieldValue("limit_id", undefined);
           }
         }}
         onFinish={(values) => {
@@ -162,8 +257,9 @@ export function AddTransactionModal({
             });
             return;
           }
+          const { installment: _i, installment_count: _c, ...rest } = values;
           saveMutation.mutate({
-            ...values,
+            ...rest,
             date: values.date.format("YYYY-MM-DD"),
             amount: String(values.amount),
             goal_id: values.goal_id ?? null,
@@ -173,144 +269,208 @@ export function AddTransactionModal({
           });
         }}
       >
-        <Form.Item name="direction" label="Tipo" rules={[{ required: true }]}>
-          <Segmented<TransactionDirection>
-            block
-            options={[
-              { label: "Gasto", value: "expense" },
-              { label: "Receita", value: "income" },
-            ]}
-          />
-        </Form.Item>
-        {!transaction && direction === "expense" && (
-          <Form.Item name="installment" label="Parcelado?" valuePropName="checked">
-            <Switch />
-          </Form.Item>
-        )}
-        <Form.Item
-          name="amount"
-          label={installment ? "Valor total" : "Valor"}
-          rules={[{ required: true }]}
+        <Row gutter={16} align="middle" style={{ marginBottom: 16 }}>
+          <Col flex="auto">
+            <Form.Item name="direction" noStyle>
+              <Segmented<TransactionDirection>
+                block
+                options={[
+                  { label: "Gasto", value: "expense" },
+                  { label: "Receita", value: "income" },
+                ]}
+              />
+            </Form.Item>
+          </Col>
+          {!transaction && direction === "expense" && !isWallet && (
+            <Col flex="none">
+              <Space size={8}>
+                <span className="muted">Parcelado</span>
+                <Form.Item name="installment" valuePropName="checked" noStyle>
+                  <Switch size="small" />
+                </Form.Item>
+              </Space>
+            </Col>
+          )}
+        </Row>
+
+        <Row gutter={16}>
+          <Col span={installment ? 8 : 12}>
+            <Form.Item
+              name="amount"
+              label={installment ? "Valor total" : "Valor"}
+              rules={[{ required: true, message: "Informe o valor" }]}
+            >
+              <InputNumber<number>
+                ref={amountRef}
+                min={0.01}
+                step={0.01}
+                precision={wholeUnits(currency) ? 0 : 2}
+                decimalSeparator=","
+                prefix={isWallet ? undefined : "R$"}
+                style={{ width: "100%" }}
+                size="large"
+                addonAfter={
+                  isWallet ? (
+                    <Form.Item name="currency" noStyle>
+                      <Select
+                        style={{ width: 86 }}
+                        options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+                      />
+                    </Form.Item>
+                  ) : undefined
+                }
+              />
+            </Form.Item>
+          </Col>
+          {installment && (
+            <Col span={6}>
+              <Form.Item
+                name="installment_count"
+                label="Parcelas"
+                initialValue={2}
+                rules={[{ required: true }]}
+              >
+                <InputNumber min={2} max={48} size="large" style={{ width: "100%" }} suffix="x" />
+              </Form.Item>
+            </Col>
+          )}
+          <Col span={installment ? 10 : 12}>
+            <Form.Item
+              name="date"
+              label={installment ? "1ª parcela" : "Data"}
+              rules={[{ required: true }]}
+            >
+              <DatePicker
+                style={{ width: "100%" }}
+                size="large"
+                format="DD/MM/YYYY"
+                allowClear={false}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item name="account_id" label="Conta" rules={[{ required: true }]}>
+              <Select
+                placeholder="Selecione a conta"
+                options={accountOptions}
+                disabled={!!transaction}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="category_id" label="Categoria">
+              <Select
+                allowClear
+                showSearch
+                placeholder="Digite para buscar"
+                optionFilterProp="label"
+                filterOption={(input, option) =>
+                  normalize(String(option?.label ?? "")).includes(normalize(input))
+                }
+                options={categoriesQuery.data?.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                  color: c.color,
+                }))}
+                optionRender={(option) => (
+                  <span>
+                    <span
+                      className="dot"
+                      style={{ background: option.data.color, marginRight: 8 }}
+                    />
+                    {option.label}
+                  </span>
+                )}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          {direction === "expense" && accountLimits.length > 0 && (
+            <Col span={12}>
+              <Form.Item
+                name="limit_id"
+                label="Limite"
+                tooltip="Conta no teto mensal desse limite — ex.: Desejos para o que é fútil."
+              >
+                <Select
+                  allowClear
+                  placeholder="Não conta em limite"
+                  options={accountLimits.map((l) => ({ value: l.id, label: l.name }))}
+                />
+              </Form.Item>
+            </Col>
+          )}
+          <Col span={direction === "expense" && accountLimits.length > 0 ? 12 : 24}>
+            <Form.Item
+              name="note"
+              label={installment ? "Descrição" : "Nota"}
+              rules={installment ? [{ required: true, message: "Descreva a compra" }] : undefined}
+            >
+              <Input placeholder="Ex: Uber para o trabalho" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Button
+          type="link"
+          size="small"
+          style={{ padding: 0 }}
+          icon={moreOpen ? <DownOutlined /> : <RightOutlined />}
+          onClick={() => setMoreOpen((v) => !v)}
         >
-          <InputNumber
-            min={0.01}
-            step={0.01}
-            precision={currency === "JPY" || currency === "KRW" || currency === "CLP" ? 0 : 2}
-            style={{ width: "100%" }}
-            autoFocus
-            addonAfter={
-              isWallet ? (
-                <Form.Item name="currency" noStyle>
+          Mais opções
+          {!moreOpen && extras.length > 0 && (
+            <span className="muted" style={{ marginLeft: 6 }}>
+              ({extras.join(" · ")})
+            </span>
+          )}
+        </Button>
+        <div style={{ display: moreOpen ? "block" : "none", marginTop: 12 }}>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="trip_id" label="Viagem">
+                <Select
+                  allowClear
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder={trips.length === 0 ? "Nenhuma viagem criada" : "Nenhuma"}
+                  disabled={trips.length === 0}
+                  options={trips.map((t) => ({ value: t.id, label: t.name }))}
+                />
+              </Form.Item>
+            </Col>
+            {subcategoryOptions.length > 0 && (
+              <Col span={12}>
+                <Form.Item name="subcategory_id" label="Subcategoria">
+                  <Select allowClear placeholder="Nenhuma" options={subcategoryOptions} />
+                </Form.Item>
+              </Col>
+            )}
+            {accountGoals.length > 0 && (
+              <Col span={12}>
+                <Form.Item
+                  name="goal_id"
+                  label="Meta"
+                  tooltip="O valor entra ou sai só desta meta; sem meta, ele é dividido entre as metas da conta pelas porcentagens."
+                >
                   <Select
-                    style={{ width: 90 }}
-                    options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+                    allowClear
+                    placeholder="Nenhuma (dividido entre as metas)"
+                    options={accountGoals.map((g) => ({
+                      value: g.id,
+                      label: `${g.icon ? `${g.icon} ` : ""}${g.name}`,
+                    }))}
                   />
                 </Form.Item>
-              ) : undefined
-            }
-          />
-        </Form.Item>
-        {installment && (
-          <Form.Item
-            name="installment_count"
-            label="Número de parcelas"
-            initialValue={2}
-            rules={[{ required: true }]}
-          >
-            <InputNumber min={2} max={48} style={{ width: "100%" }} />
-          </Form.Item>
-        )}
-        <Form.Item name="account_id" label="Conta" rules={[{ required: true }]}>
-          <Select
-            placeholder="Selecione a conta"
-            options={
-              wallets.length === 0 || installment
-                ? [
-                    {
-                      label: "Verbas",
-                      options: accounts.map((a) => ({ value: a.id, label: a.name })),
-                    },
-                  ]
-                : [
-                    {
-                      label: "Verbas",
-                      options: accounts.map((a) => ({ value: a.id, label: a.name })),
-                    },
-                    {
-                      label: "Carteiras",
-                      options: wallets.map((a) => ({ value: a.id, label: a.name })),
-                    },
-                  ]
-            }
-          />
-        </Form.Item>
-        <Form.Item
-          name="date"
-          label={installment ? "Data da 1ª parcela" : "Data"}
-          rules={[{ required: true }]}
-        >
-          <DatePicker style={{ width: "100%" }} format="DD/MM/YYYY" />
-        </Form.Item>
-        <Form.Item name="category_id" label="Categoria">
-          <Select
-            allowClear
-            placeholder="Selecione"
-            options={categoriesQuery.data?.map((c) => ({ value: c.id, label: c.name }))}
-          />
-        </Form.Item>
-        <Form.Item name="subcategory_id" label="Subcategoria (opcional)">
-          <Select
-            allowClear
-            disabled={!categoryId}
-            placeholder={categoryId ? "Selecione" : "Escolha uma categoria primeiro"}
-            options={subcategoryOptions}
-          />
-        </Form.Item>
-        {accountGoals.length > 0 && (
-          <Form.Item
-            name="goal_id"
-            label="Meta (opcional)"
-            tooltip="O valor entra ou sai só desta meta; sem meta, ele é dividido entre as metas da conta pelas porcentagens."
-          >
-            <Select
-              allowClear
-              placeholder="Nenhuma (dividido entre as metas)"
-              options={accountGoals.map((g) => ({
-                value: g.id,
-                label: `${g.icon ? `${g.icon} ` : ""}${g.name}`,
-              }))}
-            />
-          </Form.Item>
-        )}
-        {accountLimits.length > 0 && direction === "expense" && (
-          <Form.Item
-            name="limit_id"
-            label="Limite (opcional)"
-            tooltip="Conta no teto mensal desse limite — ex.: Desejos para o que é fútil."
-          >
-            <Select
-              allowClear
-              placeholder="Não conta em limite"
-              options={accountLimits.map((l) => ({ value: l.id, label: l.name }))}
-            />
-          </Form.Item>
-        )}
-        {trips.length > 0 && (
-          <Form.Item name="trip_id" label="Viagem (opcional)">
-            <Select
-              allowClear
-              placeholder="Nenhuma"
-              options={trips.map((t) => ({ value: t.id, label: t.name }))}
-            />
-          </Form.Item>
-        )}
-        <Form.Item
-          name="note"
-          label={installment ? "Descrição" : "Nota"}
-          rules={installment ? [{ required: true }] : undefined}
-        >
-          <Input placeholder="Ex: Uber para o trabalho" />
-        </Form.Item>
+              </Col>
+            )}
+          </Row>
+        </div>
       </Form>
     </Modal>
   );

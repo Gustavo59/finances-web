@@ -47,7 +47,7 @@ const wholeUnits = (currency: string) => ["JPY", "KRW", "CLP"].includes(currency
  * Rarely used fields (trip, subcategory, goal) sit under "Mais opções".
  * A new one opens with the amount focused, in Pessoal (the account that
  * gets the rest of the salary) with its first limit (Desejos) chosen;
- * "Criar outro" keeps everything after saving except the amount, for
+ * "Criar outro" keeps everything after saving except the amount and note, for
  * entering several in a row. The "Parcelado" toggle only shows up when
  * creating — an installment-linked transaction can't be edited here (the
  * backend rejects it), and a plain one can't become an installment purchase.
@@ -105,9 +105,10 @@ export function AddTransactionModal({
     queryClient.invalidateQueries({ queryKey: ["transactions"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     if (again && !transaction) {
-      // Same settings, a fresh amount, ready to type.
+      // Same settings, a fresh amount and note, ready to type.
       message.success(count > 1 ? "Parcelamento salvo" : "Transação salva");
       form.setFieldValue("amount", undefined);
+      form.setFieldValue("note", undefined);
       focusAmount();
     } else {
       onClose();

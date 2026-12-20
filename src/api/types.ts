@@ -62,6 +62,8 @@ export interface Transaction {
   trip_id: string | null;
   /** ISO code of `amount` — always BRL in a verba. */
   currency: string;
+  /** When it was saved (orders a day's transactions). */
+  created_at?: string | null;
 }
 
 export interface TransactionInput {

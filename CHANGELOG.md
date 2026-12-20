@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Transações: within a day, the last one saved comes first.
+- "Criar outro" also clears the note.
+
 ## [0.22.0] - 2026-12-20
 
 ### Changed

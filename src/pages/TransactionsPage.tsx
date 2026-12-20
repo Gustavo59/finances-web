@@ -188,10 +188,15 @@ export function TransactionsPage({ period }: { period: Period }) {
 
     return [...items].sort((a, b) => {
       switch (sortBy) {
+        // Same day: by when each was saved.
         case "date_asc":
-          return a.date.localeCompare(b.date);
+          return (
+            a.date.localeCompare(b.date) || (a.created_at ?? "").localeCompare(b.created_at ?? "")
+          );
         case "date_desc":
-          return b.date.localeCompare(a.date);
+          return (
+            b.date.localeCompare(a.date) || (b.created_at ?? "").localeCompare(a.created_at ?? "")
+          );
         case "amount_asc":
           return Number(a.amount) - Number(b.amount);
         case "amount_desc":

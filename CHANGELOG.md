@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Containers restart with Docker (`restart: unless-stopped`), so the app comes up on its own after Docker or the machine starts, instead of only when brought up by hand.
+
 ## [0.22.1] - 2026-12-20
 
 ### Fixed

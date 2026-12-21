@@ -1,5 +1,7 @@
 services:
   web:
+    # Start with Docker (e.g. after a reboot) unless stopped by hand.
+    restart: unless-stopped
     build:
       context: .
       args:

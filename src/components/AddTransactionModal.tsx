@@ -28,7 +28,14 @@ import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
 import { CURRENCIES } from "../utils/currency";
 import { useAccounts } from "../context/AccountContext";
-import type { Transaction, TransactionDirection, TransactionInput } from "../api/types";
+import { formatMoney } from "./Money";
+import type {
+  InstallmentPurchase,
+  InstallmentPurchaseInput,
+  Transaction,
+  TransactionDirection,
+  TransactionInput,
+} from "../api/types";
 
 /** "Pão de açúcar" and "pao de acucar" match each other. */
 const normalize = (s: string) =>
@@ -40,7 +47,8 @@ const normalize = (s: string) =>
 const wholeUnits = (currency: string) => ["JPY", "KRW", "CLP"].includes(currency);
 
 /** Global "Add Transaction" flow, opened from the header (see App.tsx), and
- * the edit form when `transaction` is passed (TransactionsPage).
+ * the edit form when `transaction` (TransactionsPage) or `purchase`, a whole
+ * installment purchase (InstallmentsPage), is passed.
  *
  * Laid out in two columns so it fits without scrolling: type and
  * "Parcelado", amount and date, account and category, limit and note.
@@ -56,11 +64,14 @@ export function AddTransactionModal({
   open,
   onClose,
   transaction = null,
+  purchase = null,
 }: {
   open: boolean;
   onClose: () => void;
   transaction?: Transaction | null;
+  purchase?: InstallmentPurchase | null;
 }) {
+  const editing = Boolean(transaction || purchase);
   const { accounts, wallets, allAccounts, selectedAccountId } = useAccounts();
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
@@ -79,8 +90,13 @@ export function AddTransactionModal({
 
   const accountId: string | undefined = Form.useWatch("account_id", form);
   const categoryId = Form.useWatch("category_id", form);
-  const direction: TransactionDirection | undefined = Form.useWatch("direction", form);
-  const installment: boolean = Form.useWatch("installment", form) ?? false;
+  // A purchase being edited has neither switch on screen: it is always an expense in installments.
+  const pickedDirection: TransactionDirection | undefined = Form.useWatch("direction", form);
+  const direction = purchase ? "expense" : pickedDirection;
+  const pickedInstallment: boolean = Form.useWatch("installment", form) ?? false;
+  const installment = Boolean(purchase) || pickedInstallment;
+  const amount: number | null | undefined = Form.useWatch("amount", form);
+  const count: number | null | undefined = Form.useWatch("installment_count", form);
   const currency: string = Form.useWatch("currency", form) ?? "BRL";
   const tripId: string | undefined = Form.useWatch("trip_id", form);
   const accountGoals = (goalsQuery.data ?? []).filter((g) => g.account_id === accountId);
@@ -104,7 +120,7 @@ export function AddTransactionModal({
   const done = (count = 1) => {
     queryClient.invalidateQueries({ queryKey: ["transactions"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    if (again && !transaction) {
+    if (again && !editing) {
       // Same settings, a fresh amount and note, ready to type.
       message.success(count > 1 ? "Parcelamento salvo" : "Transação salva");
       form.setFieldValue("amount", undefined);
@@ -122,7 +138,10 @@ export function AddTransactionModal({
   });
 
   const installmentMutation = useMutation({
-    mutationFn: installmentsApi.create,
+    mutationFn: ({ account_id, ...values }: InstallmentPurchaseInput) =>
+      purchase
+        ? installmentsApi.update(purchase.id, values)
+        : installmentsApi.create({ account_id, ...values }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
       done(2);
@@ -134,7 +153,21 @@ export function AddTransactionModal({
     // Focus right away too: afterOpenChange only fires once the opening animation ends.
     focusAmount();
     form.resetFields();
-    if (transaction) {
+    if (purchase) {
+      form.setFieldsValue({
+        amount: Number(purchase.total_amount),
+        installment_count: purchase.installment_count,
+        account_id: purchase.account_id,
+        date: dayjs(purchase.first_due_date),
+        category_id: purchase.category_id ?? undefined,
+        subcategory_id: purchase.subcategory_id ?? undefined,
+        goal_id: purchase.goal_id ?? undefined,
+        limit_id: purchase.limit_id ?? undefined,
+        trip_id: purchase.trip_id ?? undefined,
+        note: purchase.description,
+      });
+      setMoreOpen(Boolean(purchase.trip_id || purchase.subcategory_id || purchase.goal_id));
+    } else if (transaction) {
       form.setFieldsValue({
         direction: transaction.direction,
         amount: Number(transaction.amount),
@@ -168,7 +201,7 @@ export function AddTransactionModal({
     // Only when it opens (or switches between new and editing): the lists loading later
     // must not wipe what is being typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, transaction]);
+  }, [open, transaction, purchase]);
 
   const accountOptions = [
     { label: "Verbas", options: accounts.map((a) => ({ value: a.id, label: a.name })) },
@@ -185,14 +218,14 @@ export function AddTransactionModal({
 
   return (
     <Modal
-      title={transaction ? "Editar transação" : "Nova transação"}
+      title={purchase ? "Editar parcelamento" : transaction ? "Editar transação" : "Nova transação"}
       open={open}
       onCancel={onClose}
       width={640}
       afterOpenChange={(visible) => visible && focusAmount()}
       footer={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          {transaction ? (
+          {editing ? (
             <span />
           ) : (
             <Checkbox checked={again} onChange={(e) => setAgain(e.target.checked)}>
@@ -231,7 +264,7 @@ export function AddTransactionModal({
               form.setFieldValue("currency", "BRL");
           }
           // A new transaction dated inside a trip comes tagged with it (still editable).
-          if ("date" in changed && !transaction && changed.date) {
+          if ("date" in changed && !editing && changed.date) {
             const day = changed.date.format("YYYY-MM-DD");
             const inside = trips.find((t) => t.start_date <= day && day <= t.end_date);
             if (inside) form.setFieldValue("trip_id", inside.id);
@@ -242,7 +275,7 @@ export function AddTransactionModal({
           }
         }}
         onFinish={(values) => {
-          if (values.installment) {
+          if (installment) {
             installmentMutation.mutate({
               account_id: values.account_id,
               category_id: values.category_id,
@@ -270,29 +303,31 @@ export function AddTransactionModal({
           });
         }}
       >
-        <Row gutter={16} align="middle" style={{ marginBottom: 16 }}>
-          <Col flex="auto">
-            <Form.Item name="direction" noStyle>
-              <Segmented<TransactionDirection>
-                block
-                options={[
-                  { label: "Gasto", value: "expense" },
-                  { label: "Receita", value: "income" },
-                ]}
-              />
-            </Form.Item>
-          </Col>
-          {!transaction && direction === "expense" && !isWallet && (
-            <Col flex="none">
-              <Space size={8}>
-                <span className="muted">Parcelado</span>
-                <Form.Item name="installment" valuePropName="checked" noStyle>
-                  <Switch size="small" />
-                </Form.Item>
-              </Space>
+        {!purchase && (
+          <Row gutter={16} align="middle" style={{ marginBottom: 16 }}>
+            <Col flex="auto">
+              <Form.Item name="direction" noStyle>
+                <Segmented<TransactionDirection>
+                  block
+                  options={[
+                    { label: "Gasto", value: "expense" },
+                    { label: "Receita", value: "income" },
+                  ]}
+                />
+              </Form.Item>
             </Col>
-          )}
-        </Row>
+            {!transaction && direction === "expense" && !isWallet && (
+              <Col flex="none">
+                <Space size={8}>
+                  <span className="muted">Parcelado</span>
+                  <Form.Item name="installment" valuePropName="checked" noStyle>
+                    <Switch size="small" />
+                  </Form.Item>
+                </Space>
+              </Col>
+            )}
+          </Row>
+        )}
 
         <Row gutter={16}>
           <Col span={installment ? 8 : 12}>
@@ -350,15 +385,16 @@ export function AddTransactionModal({
             </Form.Item>
           </Col>
         </Row>
+        {installment && amount && count ? (
+          <div className="muted" style={{ marginTop: -6, marginBottom: 12, fontSize: 13 }}>
+            {count}x de {formatMoney(amount / count)}
+          </div>
+        ) : null}
 
         <Row gutter={16}>
           <Col span={12}>
             <Form.Item name="account_id" label="Conta" rules={[{ required: true }]}>
-              <Select
-                placeholder="Selecione a conta"
-                options={accountOptions}
-                disabled={!!transaction}
-              />
+              <Select placeholder="Selecione a conta" options={accountOptions} disabled={editing} />
             </Form.Item>
           </Col>
           <Col span={12}>

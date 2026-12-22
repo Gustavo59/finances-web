@@ -85,6 +85,7 @@ export interface InstallmentPurchase {
   account_id: string;
   category_id: string | null;
   subcategory_id: string | null;
+  goal_id: string | null;
   description: string;
   total_amount: string;
   installment_count: number;

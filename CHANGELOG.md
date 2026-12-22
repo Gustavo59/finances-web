@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Parcelamentos: "Editar" fixes a purchase (total, installments, first date, category, description and tags); its installments are redone to match.
+- The amount per installment shows under the total while filling in a purchase in installments.
+
 ### Changed
 
 - Containers restart with Docker (`restart: unless-stopped`), so the app comes up on its own after Docker or the machine starts, instead of only when brought up by hand.

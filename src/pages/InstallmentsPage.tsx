@@ -5,6 +5,8 @@ import { Button, Empty, Popconfirm, Progress, Select, Space, Spin, Tag } from "a
 import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { installmentsApi } from "../api/installments";
+import type { InstallmentPurchase } from "../api/types";
+import { AddTransactionModal } from "../components/AddTransactionModal";
 import { useAccounts } from "../context/AccountContext";
 import { formatMoney } from "../components/Money";
 
@@ -19,6 +21,9 @@ export function InstallmentsPage() {
   const { accounts } = useAccounts();
   const queryClient = useQueryClient();
   const [accountFilter, setAccountFilter] = useState<string>("all");
+  // Kept while the modal closes, so it doesn't flash back to "Nova transação".
+  const [editing, setEditing] = useState<InstallmentPurchase | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   const purchasesQuery = useQuery({
     queryKey: ["installment-purchases", "all"],
@@ -160,6 +165,18 @@ export function InstallmentsPage() {
                     <Button size="small">Desfazer quitação</Button>
                   </Popconfirm>
                 )}
+                {!purchase.settled_on && (
+                  <Button
+                    size="small"
+                    type="text"
+                    onClick={() => {
+                      setEditing(purchase);
+                      setEditOpen(true);
+                    }}
+                  >
+                    Editar
+                  </Button>
+                )}
                 <Popconfirm
                   title="Excluir compra parcelada?"
                   description="Remove todas as parcelas, inclusive as já lançadas no saldo."
@@ -174,6 +191,8 @@ export function InstallmentsPage() {
           })}
         </Space>
       )}
+
+      <AddTransactionModal open={editOpen} purchase={editing} onClose={() => setEditOpen(false)} />
     </div>
   );
 }

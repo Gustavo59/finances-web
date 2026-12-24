@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-24
+
 ### Added
 
 - A transaction or installment purchase already saved can change verba (or wallet, for a transaction): just pick another when editing. Its limit and goal are the old verba's, so they are cleared; when the currency changes, the form asks to check the amount.

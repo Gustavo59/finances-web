@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Each page loads its own code when opened and the chart library only where there is a chart, so pages without one download less than half of what they did.
+- Files are served compressed and cached by the browser, so opening the app again downloads almost nothing.
 
 ## [0.23.1] - 2026-12-24
 

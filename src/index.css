@@ -229,7 +229,7 @@ body {
 
 .summary-card__hint {
   font-size: 12px;
-  color: #94a3b8;
+  color: #64748b;
   margin-top: 2px;
 }
 
@@ -298,7 +298,7 @@ body {
 }
 
 .muted {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* The keyboard's way into something clickable (a row, a link that isn't one):
@@ -358,7 +358,7 @@ body {
 
 .mini-row__meta {
   font-size: 12px;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .mini-row__amount {
@@ -368,6 +368,20 @@ body {
 }
 
 /* A category and what was spent on it, over its average and the difference. */
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  margin: 0 -4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.category-row:hover {
+  background: #f8fafc;
+}
+
 .category-line {
   flex: 1;
   min-width: 0;
@@ -433,6 +447,11 @@ body {
   background: #fff;
   border: 1px solid #e9ecf3;
   border-radius: 12px;
+}
+
+.search-scope {
+  margin-bottom: 12px;
+  color: #64748b;
 }
 
 /* ── Lists ─────────────────────────────────────────────────────────────── */
@@ -604,7 +623,7 @@ body {
 
 .cell-hint {
   font-size: 11px;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* ── Contas recorrentes ───────────────────────────────────────────────── */

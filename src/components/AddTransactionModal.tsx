@@ -27,7 +27,7 @@ import { goalsApi } from "../api/goals";
 import { subcategoriesApi } from "../api/subcategories";
 import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
-import { CURRENCIES, wholeUnits } from "../utils/currency";
+import { CURRENCIES, formatCurrency, wholeUnits } from "../utils/currency";
 import { useSubmitOnce } from "../hooks/useSubmitOnce";
 import { useAccounts } from "../context/AccountContext";
 import { matchesSearch, normalize } from "../utils/text";
@@ -189,10 +189,8 @@ export function AddTransactionModal({
   });
 
   const installmentMutation = useMutation({
-    mutationFn: ({ account_id, ...values }: InstallmentPurchaseInput) =>
-      purchase
-        ? installmentsApi.update(purchase.id, values)
-        : installmentsApi.create({ account_id, ...values }),
+    mutationFn: (values: InstallmentPurchaseInput) =>
+      purchase ? installmentsApi.update(purchase.id, values) : installmentsApi.create(values),
     onSuccess: () => done(2),
   });
 
@@ -256,9 +254,11 @@ export function AddTransactionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, transaction, purchase]);
 
-  /** The limit the account had here, or its first one, like when the form opens. */
+  /** The limit the account had here, or its first one, like when the form opens
+   * (none when what is being edited moves to another verba: nobody chose it). */
   const restoreLimit = (id: string) => {
-    const left = limitOf.current.get(id) ?? { id: limitsOf(id)[0]?.id, picked: false };
+    const first = editing ? undefined : limitsOf(id)[0]?.id;
+    const left = limitOf.current.get(id) ?? { id: first, picked: editing };
     picked.current.limit = left.picked;
     const spending = form.getFieldValue("direction") === "expense";
     form.setFieldValue("limit_id", spending ? left.id : undefined);
@@ -324,13 +324,16 @@ export function AddTransactionModal({
           if ("limit_id" in changed) picked.current.limit = true;
           // A goal and a limit belong to one account; a verba is always in reais.
           if ("account_id" in changed) {
-            form.setFieldValue("goal_id", undefined);
+            const source = transaction ?? purchase;
+            const back = source?.account_id === changed.account_id;
+            form.setFieldValue("goal_id", (back && source?.goal_id) || undefined);
             const left = { id: form.getFieldValue("limit_id"), picked: picked.current.limit };
             if (lastAccount.current && direction === "expense")
               limitOf.current.set(lastAccount.current, left);
             lastAccount.current = changed.account_id;
             restoreLimit(changed.account_id);
-            if (allAccounts.find((a) => a.id === changed.account_id)?.kind !== "wallet")
+            if (back && transaction) form.setFieldValue("currency", transaction.currency);
+            else if (allAccounts.find((a) => a.id === changed.account_id)?.kind !== "wallet")
               form.setFieldValue("currency", "BRL");
           }
           // A new transaction dated inside a trip comes tagged with it (still editable).
@@ -482,8 +485,17 @@ export function AddTransactionModal({
 
         <Row gutter={16}>
           <Col span={12}>
-            <Form.Item name="account_id" label="Verba ou carteira" rules={[{ required: true }]}>
-              <Select placeholder="Selecione a verba" options={accountOptions} disabled={editing} />
+            <Form.Item
+              name="account_id"
+              label={installment ? "Verba" : "Verba ou carteira"}
+              rules={[{ required: true }]}
+              extra={
+                transaction && currency !== transaction.currency
+                  ? `Era ${formatCurrency(transaction.amount, transaction.currency)}: confira o valor na moeda nova.`
+                  : undefined
+              }
+            >
+              <Select placeholder="Selecione a verba" options={accountOptions} />
             </Form.Item>
           </Col>
           <Col span={12}>

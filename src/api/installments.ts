@@ -6,10 +6,10 @@ export const installmentsApi = {
     (await apiClient.get("/installment-purchases", { params: { account_id: accountId } })).data,
   create: async (input: InstallmentPurchaseInput): Promise<InstallmentPurchase> =>
     (await apiClient.post("/installment-purchases", input)).data,
-  /** Fix a purchase (not its account): its installments are rewritten to match. */
+  /** Fix a purchase (its verba too): its installments are rewritten to match. */
   update: async (
     id: string,
-    input: Partial<Omit<InstallmentPurchaseInput, "account_id">>,
+    input: Partial<InstallmentPurchaseInput>,
   ): Promise<InstallmentPurchase> =>
     (await apiClient.patch(`/installment-purchases/${id}`, input)).data,
   /** Pay off what is left today: the installments still due move to today. */

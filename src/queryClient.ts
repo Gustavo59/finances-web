@@ -5,6 +5,10 @@ import { errorText } from "./api/errors";
 export const queryClient: QueryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Going back and forth between pages reuses what was just loaded; any
+      // write refreshes everything (below) and coming back to the window
+      // refetches what is older than this.
+      staleTime: 30_000,
       // Nothing to show at all: the ErrorBoundary around the page says so. With
       // older data on screen it stays, and the toast below says it is old.
       throwOnError: (_error, query) => query.state.data === undefined,

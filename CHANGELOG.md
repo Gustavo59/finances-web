@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Transações: "Exportar CSV" downloads the list on screen, with its filters, ready for Excel.
 - Importar fatura: rows already in the ledger come unticked and marked "já lançada" (installments and recurring bills included); each row brings the category and limit of the last similar purchase, to change before importing.
 - Dashboard: "Pode gastar" at the top, in place of the limits line: what is left of the limit this month, for how many days and how much a day, and the balance of its verba, saying so when it is already negative.
+- "Por que está negativo?": clicking a verba's balance (dashboard, Contas) shows what adds up to it, a line per month with its result, the month it turned negative and the largest expenses since. Each opens what it shows.
 - Nova transação: the note suggests the ones used before (accents don't matter); choosing one fills the category, subcategory and limit of the last time, except what was already picked by hand.
 
 ### Changed

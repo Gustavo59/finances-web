@@ -20,6 +20,8 @@ import { DownloadOutlined } from "@ant-design/icons";
 import { downloadCsv } from "../utils/csv";
 import { capitalize } from "../utils/text";
 import dayjs from "dayjs";
+import { useLocation } from "react-router-dom";
+import type { TransactionsLink } from "../utils/links";
 import { transactionsApi } from "../api/transactions";
 import { transfersApi } from "../api/transfers";
 import { goalsApi } from "../api/goals";
@@ -76,8 +78,12 @@ export function TransactionsPage({ period }: { period: Period }) {
   const { accounts, allAccounts } = useAccounts();
 
   const [search, setSearch] = useState("");
-  const [accountIds, setAccountIds] = useState<string[]>([]);
-  const [categoryFilters, setCategoryFilters] = useState<string[]>([]);
+  // Coming from a link: its filters, on top of the period it set.
+  const link = useLocation().state as TransactionsLink | null;
+  const [accountIds, setAccountIds] = useState<string[]>(link?.accountId ? [link.accountId] : []);
+  const [categoryFilters, setCategoryFilters] = useState<string[]>(
+    link?.category ? [link.category] : [],
+  );
   const [direction, setDirection] = useState<"all" | TransactionDirection>("all");
   const [minAmount, setMinAmount] = useState<number | null>(null);
   const [maxAmount, setMaxAmount] = useState<number | null>(null);

@@ -26,6 +26,7 @@ import { planningApi } from "../api/planning";
 import { recurrencesApi } from "../api/recurrences";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
+import { BalanceStatement } from "../components/BalanceStatement";
 import { LimitsCard } from "../components/LimitsCard";
 import { WalletsCard } from "../components/WalletsCard";
 import { TransferModal, type TransferDefaults } from "../components/TransferModal";
@@ -252,7 +253,11 @@ export function AccountsPage() {
               width: 140,
               render: (_, account) => {
                 const b = budgets.get(account.id);
-                return b ? <Money value={b.balance} colorize /> : null;
+                return b ? (
+                  <BalanceStatement accountId={account.id}>
+                    <Money value={b.balance} colorize />
+                  </BalanceStatement>
+                ) : null;
               },
             },
             {

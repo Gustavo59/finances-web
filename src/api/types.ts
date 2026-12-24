@@ -221,6 +221,28 @@ export interface BudgetsOverview {
   budgets: Budget[];
 }
 
+export interface StatementMonth {
+  month: string;
+  allocation: string;
+  income: string;
+  spending: string;
+  /** Net: what came in minus what went out. */
+  transfers: string;
+  result: string;
+  /** At the month's end. */
+  balance: string;
+}
+
+/** balance = allocation + income - spending + transfers, up to today. */
+export interface VerbaStatement extends Omit<StatementMonth, "month" | "result"> {
+  account_id: string;
+  /** The month it went below zero to stay (YYYY-MM); null when it isn't negative. */
+  negative_since: string | null;
+  months: StatementMonth[];
+  /** The largest expenses since that month. */
+  largest: Transaction[];
+}
+
 /** Money moved between accounts (budgets): an expense on the source and an income on the destination. */
 export interface Transfer {
   id: string;

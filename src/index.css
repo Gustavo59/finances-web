@@ -328,6 +328,25 @@ body {
   border-bottom: none;
 }
 
+.mini-row--link {
+  cursor: pointer;
+}
+
+.mini-row--link:hover {
+  background: #f8fafc;
+}
+
+/* A balance that opens where it comes from. */
+.balance-link {
+  cursor: pointer;
+  text-decoration: underline dotted #cbd5e1;
+  text-underline-offset: 4px;
+}
+
+.balance-link:hover {
+  text-decoration-color: currentcolor;
+}
+
 .mini-row__title {
   font-size: 13px;
   font-weight: 500;
@@ -643,5 +662,37 @@ body {
 @media (max-width: 800px) {
   .import-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Where a balance comes from ───────────────────────────────────────── */
+
+.statement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 40px;
+}
+
+.statement__heading {
+  font-weight: 600;
+  padding: 8px 0 4px;
+}
+
+.statement__total {
+  font-weight: 700;
+  border-top: 1px solid #cbd5e1;
+}
+
+.statement__months {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 800px) {
+  .statement {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statement__months {
+    grid-column: auto;
   }
 }

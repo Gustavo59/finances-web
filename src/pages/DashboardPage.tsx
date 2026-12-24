@@ -10,6 +10,7 @@ import { planningApi } from "../api/planning";
 import type { Account, Budget, FutureMonth } from "../api/types";
 import { formatMonth, recoveryText } from "../utils/budgets";
 import { useAccounts } from "../context/AccountContext";
+import { BalanceStatement } from "../components/BalanceStatement";
 import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
 import { LastTransactionsCard } from "../components/LastTransactionsCard";
@@ -235,7 +236,15 @@ export function DashboardPage({ period }: { period: Period }) {
               {
                 title: "Saldo",
                 align: "right",
-                render: (_, r: { budget?: Budget }) => <Amount value={r.budget?.balance} />,
+                render: (_, r: { account: Account; budget?: Budget }) =>
+                  // A projected balance isn't made of what already happened.
+                  futureTarget ? (
+                    <Amount value={r.budget?.balance} />
+                  ) : (
+                    <BalanceStatement accountId={r.account.id}>
+                      <Amount value={r.budget?.balance} />
+                    </BalanceStatement>
+                  ),
               },
               {
                 title: "Com devedor",

@@ -5,6 +5,7 @@ import { limitsApi } from "../api/limits";
 import type { Budget } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
 import { limitColor } from "../utils/colors";
+import { BalanceStatement } from "./BalanceStatement";
 import { formatMoney } from "./Money";
 
 /** "Pode gastar", the first thing on the dashboard: what is left of each
@@ -67,7 +68,12 @@ export function SpendCard({ budgets }: { budgets: Budget[] }) {
             {formatMoney(balance)}
           </div>
           {balance < 0 ? (
-            <div className="summary-card__hint">Já no negativo: gastar mais aumenta a dívida.</div>
+            <div className="summary-card__hint">
+              Gastar mais aumenta a dívida.{" "}
+              <BalanceStatement accountId={limit.account_id}>
+                Por que está negativo?
+              </BalanceStatement>
+            </div>
           ) : (
             balance < left && (
               <div className="summary-card__hint">Menos do que falta do limite.</div>

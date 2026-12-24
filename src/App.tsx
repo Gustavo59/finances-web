@@ -19,6 +19,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
 import { useAccounts } from "./context/AccountContext";
+import type { TransactionsLink } from "./utils/links";
 import { capitalize } from "./utils/text";
 
 // Each page is its own chunk, loaded when it is first opened.
@@ -94,7 +95,18 @@ function App() {
   const { isLoading } = useAccounts();
   const [addTransactionOpen, setAddTransactionOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
-  const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
+  // A link to a month's transactions brings the period along.
+  const linkedMonth = (location.state as TransactionsLink | null)?.month;
+  const monthPeriod = (month?: string): Period => ({
+    granularity: "months",
+    anchor: month ? dayjs(`${month}-01`) : dayjs(),
+  });
+  const [period, setPeriod] = useState<Period>(() => monthPeriod(linkedMonth));
+  const [followed, setFollowed] = useState(location.key);
+  if (location.key !== followed) {
+    setFollowed(location.key);
+    if (linkedMonth) setPeriod(monthPeriod(linkedMonth));
+  }
   const showPeriodSelector = location.pathname === "/" || location.pathname === "/transactions";
   // The pages carry their own titles; the bar keeps today in view.
   const todayLabel = capitalize(dayjs().format("dddd, D [de] MMMM"));

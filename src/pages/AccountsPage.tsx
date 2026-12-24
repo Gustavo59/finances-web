@@ -26,11 +26,10 @@ import { planningApi } from "../api/planning";
 import { recurrencesApi } from "../api/recurrences";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
-import { recoveryText } from "../components/BudgetBits";
 import { LimitsCard } from "../components/LimitsCard";
 import { WalletsCard } from "../components/WalletsCard";
 import { TransferModal, type TransferDefaults } from "../components/TransferModal";
-import { allocationFor, formatMonth } from "../utils/budgets";
+import { allocationFor, formatMonth, recoveryText } from "../utils/budgets";
 import { pickRandomAccountColor } from "../utils/colors";
 import type { Account } from "../api/types";
 

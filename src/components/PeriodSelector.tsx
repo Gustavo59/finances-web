@@ -1,5 +1,6 @@
 import { Button, DatePicker, Segmented, Space } from "antd";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
+import { capitalize } from "../utils/text";
 import dayjs, { type Dayjs } from "dayjs";
 
 export type Granularity = "weeks" | "months" | "years";
@@ -20,10 +21,6 @@ const PICKER: Record<Granularity, "week" | "month" | "year"> = UNIT;
 export function getPeriodRange(period: Period): { from: Dayjs; to: Dayjs } {
   const unit = UNIT[period.granularity];
   return { from: period.anchor.startOf(unit), to: period.anchor.endOf(unit) };
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function formatPeriodLabel(period: Period): string {

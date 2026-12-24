@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, Progress } from "antd";
 import { limitsApi } from "../api/limits";
+import { limitColor } from "../utils/colors";
 import { formatMoney } from "./Money";
 
 /** The dashboard's line for this month's spending limits (warning at 80%,
@@ -17,8 +18,7 @@ export function LimitsStrip() {
         {limits.map((limit) => {
           const u = usage.find((x) => x.limit_id === limit.id);
           const percent = Number(u?.percent ?? 0);
-          const color =
-            u?.status === "over" ? "#dc2626" : u?.status === "near" ? "#d97706" : "#64748b";
+          const color = limitColor(u?.status);
           return (
             <div key={limit.id} style={{ minWidth: 240, flex: 1 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>

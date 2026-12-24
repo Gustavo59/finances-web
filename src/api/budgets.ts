@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { Allocation, AllocationInput, AppSettings, BudgetsOverview } from "./types";
+import type { Allocation, AllocationInput, BudgetsOverview } from "./types";
 
 export const budgetsApi = {
   overview: async (): Promise<BudgetsOverview> => (await apiClient.get("/dashboard/budgets")).data,
@@ -10,7 +10,4 @@ export const budgetsApi = {
   removeAllocation: async (id: string): Promise<void> => {
     await apiClient.delete(`/allocations/${id}`);
   },
-  settings: async (): Promise<AppSettings> => (await apiClient.get("/settings")).data,
-  updateSettings: async (input: Partial<AppSettings>): Promise<AppSettings> =>
-    (await apiClient.patch("/settings", input)).data,
 };

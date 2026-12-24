@@ -112,27 +112,11 @@ export interface InstallmentPurchaseInput {
   note?: string | null;
 }
 
-export interface BalanceSummary {
-  account_id: string;
-  as_of: string;
-  balance: string;
-}
-
 export interface MonthProjection {
   month: string;
   balance: string;
   /** The balance minus every expense still due after that month. */
   balance_with_debt: string;
-}
-
-export interface BalanceProjection {
-  account_id: string;
-  projection: MonthProjection[];
-}
-
-export interface CommittedTotal {
-  account_id: string;
-  total: string;
 }
 
 export interface Commitments {
@@ -183,10 +167,6 @@ export interface Allocation {
 }
 
 export type AllocationInput = Omit<Allocation, "id">;
-
-export interface AppSettings {
-  monthly_salary: string | null;
-}
 
 /** positive: not negative now nor ahead; recovers: >= 0 for good from `month` (YYYY-MM); never: nothing allocated to pay it off. */
 export interface Recovery {

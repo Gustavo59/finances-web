@@ -16,6 +16,7 @@ import {
   Typography,
   message,
 } from "antd";
+import { capitalize } from "../utils/text";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { transfersApi } from "../api/transfers";
@@ -60,10 +61,6 @@ function signedAmount(transaction: Transaction): number {
   if (transaction.currency && transaction.currency !== "BRL") return 0;
   const amount = Number(transaction.amount);
   return transaction.direction === "expense" ? -amount : amount;
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Transactions grouped by date, mirroring Wallet's Records page: a

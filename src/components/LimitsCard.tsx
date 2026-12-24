@@ -17,6 +17,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import { limitsApi } from "../api/limits";
 import type { SpendingLimit } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
+import { limitColor } from "../utils/colors";
 import { formatMoney } from "./Money";
 
 /** Spending limits: monthly ceilings for one kind of spending inside a verba
@@ -94,8 +95,7 @@ export function LimitsCard() {
               render: (_, limit) => {
                 const u = usage.find((x) => x.limit_id === limit.id);
                 const percent = Number(u?.percent ?? 0);
-                const color =
-                  u?.status === "over" ? "#dc2626" : u?.status === "near" ? "#d97706" : "#64748b";
+                const color = limitColor(u?.status);
                 return (
                   <div style={{ minWidth: 160 }}>
                     <div className="num" style={{ fontSize: 13 }}>

@@ -16,7 +16,7 @@ import { budgetsApi } from "../api/budgets";
 import { transfersApi } from "../api/transfers";
 import type { Transfer } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
-import { CURRENCIES, formatCurrency } from "../utils/currency";
+import { CURRENCIES, formatCurrency, wholeUnits } from "../utils/currency";
 import { formatMoney } from "./Money";
 
 interface TransferFormValues {
@@ -36,8 +36,6 @@ export interface TransferDefaults {
   to_account_id?: string;
   amount?: number;
 }
-
-const wholeUnits = (currency: string) => ["JPY", "KRW", "CLP"].includes(currency);
 
 /** New transfer between accounts, or edit one (`transfer`): only amounts,
  * fee, date and note can change. Between verbas it moves reais; with a

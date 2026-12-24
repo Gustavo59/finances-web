@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import type { Allocation } from "../api/types";
+import type { Allocation, Recovery } from "../api/types";
 
 /** "2027-02" → "fev/27" */
 export function formatMonth(month: string): string {
@@ -15,4 +15,11 @@ export function allocationFor(allocations: Allocation[], accountId: string, mont
     if (a.start_month <= month) amount = Number(a.amount);
   }
   return amount;
+}
+
+/** Short text for a table cell: "fev/27", "—" when it stays positive, "sem previsão". */
+export function recoveryText(recovery: Recovery): string {
+  if (recovery.status === "positive") return "—";
+  if (recovery.status === "never") return "sem previsão";
+  return formatMonth(recovery.month!);
 }

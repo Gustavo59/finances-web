@@ -19,6 +19,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
 import { useAccounts } from "./context/AccountContext";
+import { capitalize } from "./utils/text";
 
 // Each page is its own chunk, loaded when it is first opened.
 const DashboardPage = lazy(() =>
@@ -96,9 +97,7 @@ function App() {
   const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
   const showPeriodSelector = location.pathname === "/" || location.pathname === "/transactions";
   // The pages carry their own titles; the bar keeps today in view.
-  const todayLabel = dayjs()
-    .format("dddd, D [de] MMMM")
-    .replace(/^./, (c) => c.toUpperCase());
+  const todayLabel = capitalize(dayjs().format("dddd, D [de] MMMM"));
 
   return (
     <Layout style={{ minHeight: "100vh" }}>

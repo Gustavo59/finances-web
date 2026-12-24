@@ -26,7 +26,7 @@ import { goalsApi } from "../api/goals";
 import { subcategoriesApi } from "../api/subcategories";
 import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
-import { CURRENCIES } from "../utils/currency";
+import { CURRENCIES, wholeUnits } from "../utils/currency";
 import { useAccounts } from "../context/AccountContext";
 import { formatMoney } from "./Money";
 import type {
@@ -43,8 +43,6 @@ const normalize = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-
-const wholeUnits = (currency: string) => ["JPY", "KRW", "CLP"].includes(currency);
 
 /** Global "Add Transaction" flow, opened from the header (see App.tsx), and
  * the edit form when `transaction` (TransactionsPage) or `purchase`, a whole

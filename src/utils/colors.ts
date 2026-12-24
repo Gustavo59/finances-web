@@ -1,8 +1,10 @@
+import type { LimitUsage } from "../api/types";
+
 // Ant Design's own preset palette (the "6" shade of each hue) — chosen
 // because these are already tuned to be visually distinct from one
 // another, so picking randomly from here reads better than a fully random
 // hex would.
-export const ACCOUNT_COLOR_PALETTE = [
+const ACCOUNT_COLOR_PALETTE = [
   "#f5222d", // red
   "#fa541c", // volcano
   "#fa8c16", // orange
@@ -39,4 +41,10 @@ export function pickRandomAccountColor(usedColors: string[]): string {
     attempts += 1;
   } while (used.has(color) && attempts < 10);
   return color;
+}
+
+/** A spending limit's bar: amber near the ceiling (80%), red past it. */
+export function limitColor(status: LimitUsage["status"] | undefined): string {
+  if (status === "over") return "#dc2626";
+  return status === "near" ? "#d97706" : "#64748b";
 }

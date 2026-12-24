@@ -205,7 +205,7 @@ export function TransferModal({
               {
                 validator: (_, value) =>
                   value && value === fromId && !exchange
-                    ? Promise.reject(new Error("Escolha outra conta ou outra moeda"))
+                    ? Promise.reject(new Error("Escolha outra verba, carteira ou moeda"))
                     : Promise.resolve(),
               },
             ]}

@@ -198,7 +198,7 @@ export function FuturePage() {
             <Tooltip
               title={
                 <div>
-                  <div>Verba: {formatMoney(row.allocation)}</div>
+                  <div>Valor mensal: {formatMoney(row.allocation)}</div>
                   {Number(row.yield_amount) > 0 && (
                     <div>Rendimento: {formatMoney(row.yield_amount)}</div>
                   )}
@@ -208,7 +208,7 @@ export function FuturePage() {
                   {Number(row.limits ?? 0) !== 0 && (
                     <div>Limites (gasto previsto): {formatMoney(row.limits)}</div>
                   )}
-                  <div>Com devedor: {formatMoney(row.balance_with_debt)}</div>
+                  <div>Depois de pagar tudo: {formatMoney(row.balance_with_debt)}</div>
                 </div>
               }
             >
@@ -245,7 +245,7 @@ export function FuturePage() {
     <div>
       <PageHeader
         title="Futuro"
-        subtitle="Cada verba mês a mês: verbas do salário, contas fixas, parcelas, rendimento estimado e os gastos e ganhos planejados. Planejados só entram na projeção — não viram dívida."
+        subtitle="Cada verba mês a mês: valor mensal, contas fixas, parcelas, rendimento estimado e os gastos e ganhos planejados. Planejados só entram na projeção — não viram dívida."
         actions={
           <>
             <Select
@@ -612,7 +612,7 @@ function Simulator({
             message={`Em ${formatMonth(target)} não: a verba ficaria em ${formatMoney(worst.balance)} em ${formatMonth(worst.month)}.`}
             description={
               first === -1
-                ? "Não cabe dentro do horizonte — aumente o horizonte ou a verba."
+                ? "Não cabe dentro do horizonte — aumente o horizonte ou o valor mensal da verba."
                 : `Primeiro mês em que cabe: ${formatMonth(series[first].month)}.`
             }
           />

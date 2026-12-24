@@ -132,7 +132,7 @@ export function DashboardPage({ period }: { period: Period }) {
     return (
       <div>
         <PageHeader title="Visão geral" />
-        <Empty description="Crie uma conta para começar" />
+        <Empty description="Crie uma verba para começar" />
       </div>
     );
   }
@@ -163,7 +163,7 @@ export function DashboardPage({ period }: { period: Period }) {
                   {scopeAccount.name}
                 </>
               ) : (
-                "Todas as contas"
+                "Todas as verbas"
               )}
             </div>
             {scopeAccount ? (
@@ -182,18 +182,18 @@ export function DashboardPage({ period }: { period: Period }) {
           </div>
           <SummaryItem label="Saldo" value={sum((b) => b.balance)} loading={loading} />
           <SummaryItem
-            label="Com devedor"
+            label="Depois de pagar tudo"
             value={sum((b) => b.balance_with_debt)}
             loading={loading}
           />
           <SummaryItem
-            label="Comprometido"
+            label="Falta pagar"
             value={sum((b) => b.committed)}
             loading={loading}
             neutral
           />
           <div className="summary-card__item">
-            <div className="summary-card__label">Verbas por mês</div>
+            <div className="summary-card__label">Entra por mês</div>
             <div className="summary-card__value summary-card__value--small">
               {loading ? "—" : formatMoney(sum((b) => b.monthly_amount))}
             </div>
@@ -224,7 +224,7 @@ export function DashboardPage({ period }: { period: Period }) {
             })}
             columns={[
               {
-                title: "Conta",
+                title: "Verba",
                 render: (_, r: { account: Account }) => (
                   <span className="budget-name">
                     <span className="dot" style={{ background: r.account.color }} />
@@ -253,14 +253,14 @@ export function DashboardPage({ period }: { period: Period }) {
                   ),
               },
               {
-                title: "Com devedor",
+                title: "Depois de pagar tudo",
                 align: "right",
                 render: (_, r: { budget?: Budget }) => (
                   <Amount value={r.budget?.balance_with_debt} />
                 ),
               },
               {
-                title: "Verba/mês",
+                title: "Por mês",
                 align: "right",
                 render: (_, r: { budget?: Budget }) =>
                   r.budget && Number(r.budget.monthly_amount) > 0 ? (
@@ -271,7 +271,7 @@ export function DashboardPage({ period }: { period: Period }) {
               },
               {
                 title: (
-                  <Tooltip title="Quando o saldo com devedor volta ao positivo de vez">
+                  <Tooltip title="Quando o saldo depois de pagar tudo volta ao positivo de vez">
                     Sem dívidas em
                   </Tooltip>
                 ),
@@ -452,7 +452,7 @@ function FutureMonthCards({ month, scopeId }: { month: FutureMonth; scopeId: str
       <Card title={`Previsto em ${formatMonth(month.month)}`} size="small" className="fill-card">
         {month.salary != null && line("Salário do mês", Number(month.salary))}
         {line(
-          "Verbas que entram",
+          "Valor mensal que entra",
           add((r) => r.allocation),
         )}
         {add((r) => r.yield_amount) > 0 &&

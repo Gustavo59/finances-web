@@ -58,8 +58,8 @@ const TransferModal = lazy(() =>
 );
 
 const NAV_ITEMS = [
-  { key: "/", icon: <DashboardOutlined />, label: <Link to="/">Dashboard</Link> },
-  { key: "/accounts", icon: <BankOutlined />, label: <Link to="/accounts">Contas</Link> },
+  { key: "/", icon: <DashboardOutlined />, label: <Link to="/">Início</Link> },
+  { key: "/accounts", icon: <BankOutlined />, label: <Link to="/accounts">Verbas</Link> },
   {
     key: "/transactions",
     icon: <UnorderedListOutlined />,

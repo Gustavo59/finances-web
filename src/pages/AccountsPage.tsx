@@ -158,12 +158,12 @@ export function AccountsPage() {
   return (
     <div>
       <PageHeader
-        title="Contas e verbas"
-        subtitle="Cada conta é uma verba: defina quanto entra por mês e acompanhe saldo, dívidas e quando volta ao positivo."
+        title="Verbas"
+        subtitle="Defina quanto entra por mês em cada verba e acompanhe saldo, dívidas e quando volta ao positivo."
         actions={
           <>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => open("new")}>
-              Nova conta
+              Nova verba
             </Button>
           </>
         }
@@ -173,12 +173,12 @@ export function AccountsPage() {
 
       <Card
         size="small"
-        title="Verbas"
+        title="Saldo de cada verba"
         className="accounts-card"
         styles={{ body: { padding: 0 } }}
         extra={
           <span className="muted" style={{ fontSize: 12 }}>
-            saldo = verbas recebidas até este mês + transações até hoje
+            saldo = valor mensal recebido até este mês + transações até hoje
           </span>
         }
       >
@@ -214,7 +214,7 @@ export function AccountsPage() {
               ),
             },
             {
-              title: "Verba/mês",
+              title: "Por mês",
               align: "right",
               width: 130,
               render: (_, account) => {
@@ -262,9 +262,9 @@ export function AccountsPage() {
               },
             },
             {
-              title: "Com devedor",
+              title: "Depois de pagar tudo",
               align: "right",
-              width: 140,
+              width: 170,
               render: (_, account) => {
                 const b = budgets.get(account.id);
                 return b ? <Money value={b.balance_with_debt} colorize /> : null;
@@ -305,7 +305,7 @@ export function AccountsPage() {
                     </Button>
                     <Popconfirm
                       title="Excluir verba?"
-                      description="Todas as transações, parcelas e verbas dessa conta serão excluídas junto."
+                      description="Todas as transações e parcelas dela serão excluídas junto."
                       onConfirm={() => removeMutation.mutate(account.id)}
                     >
                       <Button type="link" size="small" danger>
@@ -332,7 +332,7 @@ export function AccountsPage() {
       />
 
       <Modal
-        title={editing === "new" ? "Nova conta" : "Editar conta"}
+        title={editing === "new" ? "Nova verba" : "Editar verba"}
         open={editing !== null}
         onCancel={() => setEditing(null)}
         onOk={() => form.submit()}
@@ -351,7 +351,7 @@ export function AccountsPage() {
                       a.name.toLowerCase() === value?.trim().toLowerCase() &&
                       (editing === "new" || a.id !== editing?.id),
                   )
-                    ? Promise.reject(new Error("Já existe uma conta com esse nome"))
+                    ? Promise.reject(new Error("Já existe uma verba ou carteira com esse nome"))
                     : Promise.resolve(),
               },
             ]}
@@ -371,7 +371,7 @@ export function AccountsPage() {
               name="receives_remainder"
               label="Recebe o restante do salário"
               valuePropName="checked"
-              tooltip="Todo mês recebe o salário menos as verbas das outras contas — quando o salário muda, ela se ajusta sozinha. Só uma conta pode ter isso."
+              tooltip="Todo mês recebe o salário menos o valor mensal das outras verbas — quando o salário muda, ela se ajusta sozinha. Só uma verba pode ter isso."
             >
               <Switch />
             </Form.Item>
@@ -395,7 +395,7 @@ export function AccountsPage() {
           <Space size={12} align="start" style={{ display: remainderOn ? "none" : undefined }}>
             <Form.Item
               name="monthly_amount"
-              label="Verba mensal"
+              label="Valor mensal"
               tooltip="Entra no dia 1 de cada mês. Se você gastar mais que o saldo, ele fica negativo e os próximos meses vão abatendo."
             >
               <InputNumber<number>
@@ -404,7 +404,7 @@ export function AccountsPage() {
                 precision={2}
                 prefix="R$"
                 decimalSeparator=","
-                placeholder="Sem verba"
+                placeholder="Nenhum"
                 style={{ width: 180 }}
               />
             </Form.Item>
@@ -420,7 +420,7 @@ export function AccountsPage() {
           {history.length > 0 && (
             <>
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Histórico da verba
+                Histórico do valor mensal
               </Typography.Text>
               {history.map((a) => (
                 <Row key={a.id} justify="space-between" align="middle" style={{ padding: "2px 0" }}>
@@ -429,7 +429,7 @@ export function AccountsPage() {
                     {Number(a.amount) > 0 ? formatMoney(a.amount) : "pausada"}
                   </span>
                   <Popconfirm
-                    title="Remover essa mudança de verba?"
+                    title="Remover essa mudança de valor?"
                     onConfirm={() => removeAllocationMutation.mutate(a.id)}
                   >
                     <Button
@@ -437,7 +437,7 @@ export function AccountsPage() {
                       type="text"
                       danger
                       icon={<DeleteOutlined />}
-                      aria-label="Remover mudança de verba"
+                      aria-label="Remover mudança de valor"
                     />
                   </Popconfirm>
                 </Row>
@@ -482,7 +482,7 @@ function SalaryCard() {
       title="Salário líquido"
       extra={
         <span className="muted" style={{ fontSize: 12 }}>
-          o salário de um mês vira a verba do mês seguinte
+          o salário de um mês é distribuído nas verbas do mês seguinte
         </span>
       }
     >
@@ -505,13 +505,13 @@ function SalaryCard() {
               )}
             </div>
             <div>
-              <div className="stat-label">Distribuído em verbas</div>
+              <div className="stat-label">Distribuído nas verbas</div>
               <div className="stat-value num">{formatMoney(overview.allocated)}</div>
             </div>
             <div>
               <div className="stat-label">
                 {unallocated == null || unallocated >= 0
-                  ? "Sem verba"
+                  ? "Sem destino"
                   : "Verbas passam do salário em"}
               </div>
               <div

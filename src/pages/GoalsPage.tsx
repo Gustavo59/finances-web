@@ -122,7 +122,7 @@ export function GoalsPage() {
         title="Metas"
         subtitle={
           <>
-            Cada meta fica com uma porcentagem da conta. O que você lançar com a meta (por exemplo,
+            Cada meta fica com uma porcentagem da verba. O que você lançar com a meta (por exemplo,
             a passagem da viagem) entra ou sai só dela; o resto é dividido pelas porcentagens.
           </>
         }
@@ -163,7 +163,7 @@ export function GoalsPage() {
               }
               extra={
                 <Button size="small" type="link" onClick={() => open("new", account.id)}>
-                  Nova meta nesta conta
+                  Nova meta nesta verba
                 </Button>
               }
             >
@@ -241,7 +241,7 @@ export function GoalsPage() {
                 })}
                 {summary && Number(summary.free_share) > 0 && (
                   <Typography.Text type="secondary">
-                    Livre ({Number(summary.free_share)}% da conta):{" "}
+                    Livre ({Number(summary.free_share)}% da verba):{" "}
                     {formatMoney(summary.free_amount)}
                   </Typography.Text>
                 )}
@@ -259,7 +259,7 @@ export function GoalsPage() {
         confirmLoading={saveMutation.isPending}
       >
         <Form form={form} layout="vertical" onFinish={(values) => saveMutation.mutate(values)}>
-          <Form.Item name="account_id" label="Conta" rules={[{ required: true }]}>
+          <Form.Item name="account_id" label="Verba" rules={[{ required: true }]}>
             <Select
               disabled={editing !== "new"}
               options={accounts.map((a) => ({ value: a.id, label: a.name }))}
@@ -282,7 +282,7 @@ export function GoalsPage() {
                         g.name.toLowerCase() === value?.trim().toLowerCase() &&
                         (editing === "new" || g.id !== editing?.id),
                     )
-                      ? Promise.reject(new Error("Essa conta já tem uma meta com esse nome"))
+                      ? Promise.reject(new Error("Essa verba já tem uma meta com esse nome"))
                       : Promise.resolve(),
                 },
               ]}
@@ -307,9 +307,9 @@ export function GoalsPage() {
           </Space>
           <Form.Item
             name="share_percent"
-            label="Porcentagem da conta"
+            label="Porcentagem da verba"
             dependencies={["account_id"]}
-            extra={`Outras metas desta conta já usam ${shareTaken(formAccount)}%.`}
+            extra={`Outras metas desta verba já usam ${shareTaken(formAccount)}%.`}
             rules={[
               { required: true },
               {

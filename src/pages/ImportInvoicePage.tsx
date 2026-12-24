@@ -114,10 +114,10 @@ export function ImportInvoicePage() {
               options={BANK_OPTIONS}
             />
             <Typography.Text strong style={{ display: "block", marginTop: 12 }}>
-              Conta de destino
+              Verba de destino
             </Typography.Text>
             <Select
-              aria-label="Conta de destino"
+              aria-label="Verba de destino"
               style={{ width: "100%", marginTop: 4 }}
               value={accountId ?? undefined}
               onChange={setPickedAccount}

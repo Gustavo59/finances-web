@@ -222,7 +222,7 @@ export function RecurringPage() {
         subtitle={
           <>
             Cada uma é lançada sozinha como transação no dia dela. As ainda não lançadas deste mês
-            entram no saldo com devedor; as dos meses seguintes, na projeção.
+            contam em “Falta pagar”; as dos meses seguintes, na projeção.
             {current.length > 0 && (
               <>
                 {" "}

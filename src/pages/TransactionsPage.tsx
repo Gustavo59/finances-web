@@ -363,7 +363,7 @@ export function TransactionsPage({ period }: { period: Period }) {
         "Nota",
         "Categoria",
         "Subcategoria",
-        "Conta",
+        "Verba ou carteira",
         "Valor",
         "Moeda",
         "Parcela",
@@ -391,7 +391,7 @@ export function TransactionsPage({ period }: { period: Period }) {
     return (
       <div>
         <Typography.Title level={3}>Transações</Typography.Title>
-        <Empty description="Crie uma conta para começar" />
+        <Empty description="Crie uma verba para começar" />
       </div>
     );
   }
@@ -426,8 +426,8 @@ export function TransactionsPage({ period }: { period: Period }) {
         <Select
           mode="multiple"
           allowClear
-          placeholder="Contas"
-          aria-label="Contas"
+          placeholder="Verbas e carteiras"
+          aria-label="Verbas e carteiras"
           style={{ minWidth: 180 }}
           maxTagCount="responsive"
           optionFilterProp="label"

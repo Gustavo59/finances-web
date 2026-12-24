@@ -53,11 +53,11 @@ export function InstallmentsPage() {
         actions={
           <Select
             value={accountFilter}
-            aria-label="Conta"
+            aria-label="Verba"
             onChange={setAccountFilter}
             style={{ minWidth: 180 }}
             options={[
-              { value: "all", label: "Todas as contas" },
+              { value: "all", label: "Todas as verbas" },
               ...accounts.map((a) => ({ value: a.id, label: a.name })),
             ]}
           />
@@ -71,7 +71,7 @@ export function InstallmentsPage() {
           description={
             accountFilter === "all"
               ? "Nenhuma compra parcelada ainda — use o botão “+ Transação” e marque “Parcelado?”"
-              : "Nenhuma compra parcelada nessa conta"
+              : "Nenhuma compra parcelada nessa verba"
           }
         />
       ) : (
@@ -144,7 +144,7 @@ export function InstallmentsPage() {
                 {remaining > 0 && !purchase.settled_on && (
                   <Popconfirm
                     title={`Quitar ${formatMoney(remaining)} hoje?`}
-                    description="As parcelas que faltam saem da verba hoje e deixam de ser comprometidas. Dá para desfazer."
+                    description="As parcelas que faltam saem da verba hoje e deixam de contar em “Falta pagar”. Dá para desfazer."
                     onConfirm={() => settleMutation.mutate(purchase.id)}
                   >
                     <Button size="small">Quitar</Button>

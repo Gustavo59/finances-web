@@ -154,7 +154,7 @@ export function WalletsCard() {
               {
                 validator: (_, value: string | undefined) =>
                   allAccounts.some((a) => a.name.toLowerCase() === value?.trim().toLowerCase())
-                    ? Promise.reject(new Error("Já existe uma conta com esse nome"))
+                    ? Promise.reject(new Error("Já existe uma verba ou carteira com esse nome"))
                     : Promise.resolve(),
               },
             ]}

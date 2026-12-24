@@ -111,7 +111,7 @@ export function BulkEditModal({
             label="Limite"
             extra={
               limitAccount && fitting < transactions.length
-                ? `Vale só para os gastos da conta dele: ${fitting} de ${transactions.length}.`
+                ? `Vale só para os gastos da verba dele: ${fitting} de ${transactions.length}.`
                 : undefined
             }
           >

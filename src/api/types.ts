@@ -211,7 +211,7 @@ export interface Budget {
   monthly_amount: string;
   balance: string;
   committed: string;
-  /** Saldo com devedor: balance minus every future expense. */
+  /** "Depois de pagar tudo": balance minus every future expense. */
   balance_with_debt: string;
   /** Net of the recurring bills/income active this month (negative: bills). */
   recurring_monthly: string;

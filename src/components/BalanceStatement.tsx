@@ -97,7 +97,7 @@ function StatementModal({
       ) : (
         <div className="statement">
           <div>
-            {part("Verbas recebidas", s.allocation, "+")}
+            {part("Valor mensal recebido", s.allocation, "+")}
             {part("Receitas", s.income, "+")}
             {part("Gastos", s.spending, "−")}
             {part(
@@ -156,7 +156,7 @@ function StatementModal({
                   </>
                 ),
               },
-              { title: "Verba", align: "right", render: (_, m) => amount(m.allocation) },
+              { title: "Valor mensal", align: "right", render: (_, m) => amount(m.allocation) },
               { title: "Receitas", align: "right", render: (_, m) => amount(m.income) },
               { title: "Gastos", align: "right", render: (_, m) => amount(m.spending) },
               { title: "Transferências", align: "right", render: (_, m) => amount(m.transfers) },

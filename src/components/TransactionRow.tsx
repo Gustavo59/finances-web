@@ -67,7 +67,7 @@ export const TransactionRow = memo(function TransactionRow({
   const title =
     transaction.note ||
     (transaction.transfer_id
-      ? `Transferência ${transaction.direction === "expense" ? "para" : "de"} ${otherAccount?.name ?? "outra conta"}`
+      ? `Transferência ${transaction.direction === "expense" ? "para" : "de"} ${otherAccount?.name ?? "outra verba"}`
       : (categoryLabel ?? "Sem categoria"));
   return (
     <div className="list-row" style={{ cursor: "pointer" }} onClick={() => onOpen(transaction)}>
@@ -113,7 +113,7 @@ export const TransactionRow = memo(function TransactionRow({
           {transaction.transfer_id ? (
             <Tag bordered={false}>
               {transaction.direction === "expense" ? "Transferência para " : "Transferência de "}
-              {otherAccount?.name ?? "outra conta"}
+              {otherAccount?.name ?? "outra verba"}
             </Tag>
           ) : category && transaction.note ? (
             <Tag bordered={false}>{categoryLabel}</Tag>

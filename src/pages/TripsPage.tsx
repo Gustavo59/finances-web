@@ -254,7 +254,7 @@ function TripDetail({
             ),
           },
           {
-            title: "Conta",
+            title: "Verba ou carteira",
             dataIndex: "account_id",
             render: (id: string) => allAccounts.find((a) => a.id === id)?.name,
           },

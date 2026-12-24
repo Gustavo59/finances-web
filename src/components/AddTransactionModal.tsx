@@ -482,8 +482,8 @@ export function AddTransactionModal({
 
         <Row gutter={16}>
           <Col span={12}>
-            <Form.Item name="account_id" label="Conta" rules={[{ required: true }]}>
-              <Select placeholder="Selecione a conta" options={accountOptions} disabled={editing} />
+            <Form.Item name="account_id" label="Verba ou carteira" rules={[{ required: true }]}>
+              <Select placeholder="Selecione a verba" options={accountOptions} disabled={editing} />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -589,7 +589,7 @@ export function AddTransactionModal({
                 <Form.Item
                   name="goal_id"
                   label="Meta"
-                  tooltip="O valor entra ou sai só desta meta; sem meta, ele é dividido entre as metas da conta pelas porcentagens."
+                  tooltip="O valor entra ou sai só desta meta; sem meta, ele é dividido entre as metas da verba pelas porcentagens."
                 >
                   <Select
                     allowClear

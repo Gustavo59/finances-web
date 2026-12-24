@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
@@ -15,6 +15,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import { budgetsApi } from "../api/budgets";
 import { transfersApi } from "../api/transfers";
 import type { Transfer } from "../api/types";
+import { useSubmitOnce } from "../hooks/useSubmitOnce";
 import { useAccounts } from "../context/AccountContext";
 import { CURRENCIES, formatCurrency, wholeUnits } from "../utils/currency";
 import { formatMoney } from "./Money";
@@ -56,6 +57,9 @@ export function TransferModal({
 }) {
   const { accounts, wallets, allAccounts } = useAccounts();
   const [form] = Form.useForm<TransferFormValues>();
+  // So Salvar, outside the form, submits it, and Enter with it.
+  const formId = useId();
+  const once = useSubmitOnce(open);
   const budgets = useQuery({
     queryKey: ["dashboard", "budgets"],
     queryFn: budgetsApi.overview,
@@ -154,7 +158,7 @@ export function TransferModal({
             </Popconfirm>
           )}
           <Button onClick={onClose}>Cancelar</Button>
-          <Button type="primary" loading={saveMutation.isPending} onClick={() => form.submit()}>
+          <Button type="primary" loading={saveMutation.isPending} htmlType="submit" form={formId}>
             Salvar
           </Button>
         </Space>
@@ -162,6 +166,7 @@ export function TransferModal({
     >
       <Form
         form={form}
+        id={formId}
         layout="vertical"
         onValuesChange={(changed) => {
           // A verba is always in reais.
@@ -170,7 +175,9 @@ export function TransferModal({
           if ("to_account_id" in changed && !isWallet(changed.to_account_id))
             form.setFieldValue("to_currency", "BRL");
         }}
-        onFinish={(values) => saveMutation.mutate(values)}
+        onFinish={(values) =>
+          once.start() && saveMutation.mutate(values, { onError: once.release })
+        }
       >
         <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
           <Form.Item

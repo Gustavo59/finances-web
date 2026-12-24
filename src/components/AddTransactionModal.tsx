@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AutoComplete,
@@ -28,6 +28,7 @@ import { subcategoriesApi } from "../api/subcategories";
 import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
 import { CURRENCIES, wholeUnits } from "../utils/currency";
+import { useSubmitOnce } from "../hooks/useSubmitOnce";
 import { useAccounts } from "../context/AccountContext";
 import { matchesSearch, normalize } from "../utils/text";
 import { CategorySelect } from "./CategorySelect";
@@ -81,10 +82,19 @@ export function AddTransactionModal({
   const editing = Boolean(transaction || purchase);
   const { accounts, wallets, allAccounts, selectedAccountId } = useAccounts();
   const [form] = Form.useForm();
+  // The Salvar button is outside the form: by its id it submits it, and so does Enter.
+  const formId = useId();
+  const once = useSubmitOnce(open);
   const amountRef = useRef<InputNumberRef>(null);
   const tripPicked = useRef(false);
   /** What was chosen by hand: a suggested note leaves it alone. */
   const picked = useRef({ category: false, limit: false });
+  /** Each account's limit as it was left, for when it is chosen again. */
+  const limitOf = useRef(new Map<string, { id?: string; picked: boolean }>());
+  const lastAccount = useRef<string | undefined>(undefined);
+  /** The suggestion the arrows are on: Enter takes it instead of saving. */
+  const activeNote = useRef<unknown>(null);
+  const notesOpen = useRef(false);
   const [again, setAgain] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -165,6 +175,7 @@ export function AddTransactionModal({
       form.setFieldValue("amount", undefined);
       form.setFieldValue("note", undefined);
       picked.current = { category: false, limit: false };
+      once.release();
       focusAmount();
     } else {
       onClose();
@@ -193,6 +204,8 @@ export function AddTransactionModal({
     tripPicked.current = false;
     const source = transaction ?? purchase;
     picked.current = { category: Boolean(source?.category_id), limit: Boolean(source) };
+    limitOf.current.clear();
+    lastAccount.current = source?.account_id ?? defaultAccountId;
     if (purchase) {
       form.setFieldsValue({
         amount: Number(purchase.total_amount),
@@ -243,6 +256,14 @@ export function AddTransactionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, transaction, purchase]);
 
+  /** The limit the account had here, or its first one, like when the form opens. */
+  const restoreLimit = (id: string) => {
+    const left = limitOf.current.get(id) ?? { id: limitsOf(id)[0]?.id, picked: false };
+    picked.current.limit = left.picked;
+    const spending = form.getFieldValue("direction") === "expense";
+    form.setFieldValue("limit_id", spending ? left.id : undefined);
+  };
+
   const accountOptions = [
     { label: "Verbas", options: accounts.map((a) => ({ value: a.id, label: a.name })) },
     ...(wallets.length > 0 && !installment
@@ -277,7 +298,8 @@ export function AddTransactionModal({
             <Button
               type="primary"
               loading={saveMutation.isPending || installmentMutation.isPending}
-              onClick={() => form.submit()}
+              htmlType="submit"
+              form={formId}
             >
               Salvar
             </Button>
@@ -287,6 +309,7 @@ export function AddTransactionModal({
     >
       <Form
         form={form}
+        id={formId}
         layout="vertical"
         requiredMark={false}
         className="tx-form"
@@ -302,7 +325,11 @@ export function AddTransactionModal({
           // A goal and a limit belong to one account; a verba is always in reais.
           if ("account_id" in changed) {
             form.setFieldValue("goal_id", undefined);
-            form.setFieldValue("limit_id", undefined);
+            const left = { id: form.getFieldValue("limit_id"), picked: picked.current.limit };
+            if (lastAccount.current && direction === "expense")
+              limitOf.current.set(lastAccount.current, left);
+            lastAccount.current = changed.account_id;
+            restoreLimit(changed.account_id);
             if (allAccounts.find((a) => a.id === changed.account_id)?.kind !== "wallet")
               form.setFieldValue("currency", "BRL");
           }
@@ -314,41 +341,55 @@ export function AddTransactionModal({
             const inside = trips.find((t) => t.start_date <= day && day <= t.end_date);
             form.setFieldValue("trip_id", inside?.id);
           }
-          if ("direction" in changed && changed.direction !== "expense") {
-            form.setFieldValue("installment", false);
-            form.setFieldValue("limit_id", undefined);
+          if ("direction" in changed && accountId) {
+            if (changed.direction === "expense") restoreLimit(accountId);
+            else {
+              limitOf.current.set(accountId, {
+                id: form.getFieldValue("limit_id"),
+                picked: picked.current.limit,
+              });
+              form.setFieldValue("installment", false);
+              form.setFieldValue("limit_id", undefined);
+            }
           }
         }}
         onFinish={(values) => {
+          if (!once.start()) return;
           if (installment) {
-            installmentMutation.mutate({
-              account_id: values.account_id,
+            installmentMutation.mutate(
+              {
+                account_id: values.account_id,
+                category_id: values.category_id ?? null,
+                subcategory_id: values.subcategory_id ?? null,
+                goal_id: values.goal_id ?? null,
+                limit_id: values.limit_id ?? null,
+                trip_id: values.trip_id ?? null,
+                description: values.note,
+                total_amount: String(values.amount),
+                installment_count: values.installment_count,
+                first_due_date: values.date.format("YYYY-MM-DD"),
+                note: values.note,
+              },
+              { onError: once.release },
+            );
+            return;
+          }
+          const { installment: _i, installment_count: _c, ...rest } = values;
+          saveMutation.mutate(
+            {
+              ...rest,
+              date: values.date.format("YYYY-MM-DD"),
+              amount: String(values.amount),
+              // An emptied field is sent as null: left out, the API would keep the old value.
               category_id: values.category_id ?? null,
               subcategory_id: values.subcategory_id ?? null,
               goal_id: values.goal_id ?? null,
               limit_id: values.limit_id ?? null,
               trip_id: values.trip_id ?? null,
-              description: values.note,
-              total_amount: String(values.amount),
-              installment_count: values.installment_count,
-              first_due_date: values.date.format("YYYY-MM-DD"),
-              note: values.note,
-            });
-            return;
-          }
-          const { installment: _i, installment_count: _c, ...rest } = values;
-          saveMutation.mutate({
-            ...rest,
-            date: values.date.format("YYYY-MM-DD"),
-            amount: String(values.amount),
-            // An emptied field is sent as null: left out, the API would keep the old value.
-            category_id: values.category_id ?? null,
-            subcategory_id: values.subcategory_id ?? null,
-            goal_id: values.goal_id ?? null,
-            limit_id: values.limit_id ?? null,
-            trip_id: values.trip_id ?? null,
-            currency: values.currency ?? "BRL",
-          });
+              currency: values.currency ?? "BRL",
+            },
+            { onError: once.release },
+          );
         }}
       >
         {!purchase && (
@@ -485,7 +526,22 @@ export function AddTransactionModal({
                   ),
                   past,
                 }))}
-                onSelect={(_, option) => fillFrom(option.past)}
+                // Tab and Enter only take a suggestion the arrows reached.
+                defaultActiveFirstOption={false}
+                onActive={(value: unknown) => {
+                  activeNote.current = value;
+                }}
+                onOpenChange={(visible) => {
+                  notesOpen.current = visible;
+                  if (!visible) activeNote.current = null;
+                }}
+                onInputKeyDown={(e) => {
+                  if (e.key === "Enter" && notesOpen.current && activeNote.current != null)
+                    e.preventDefault();
+                }}
+                onSelect={(_, option) => {
+                  fillFrom(option.past);
+                }}
               >
                 <Input placeholder="Ex: Uber para o trabalho" />
               </AutoComplete>

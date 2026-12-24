@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useId, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Alert,
@@ -25,6 +25,7 @@ import { Line } from "../components/charts";
 import dayjs, { type Dayjs } from "dayjs";
 import { planningApi } from "../api/planning";
 import type { FutureMonth, PlannedItem, TransactionDirection } from "../api/types";
+import { useSubmitOnce } from "../hooks/useSubmitOnce";
 import { useAccounts } from "../context/AccountContext";
 import { PageHeader } from "../components/PageHeader";
 import { formatMoney, formatMoneyCompact } from "../components/Money";
@@ -65,6 +66,9 @@ export function FuturePage() {
   const [editing, setEditing] = useState<PlannedItem | "new" | null>(null);
   const [confirming, setConfirming] = useState<PlannedItem | null>(null);
   const [form] = Form.useForm<PlannedFormValues>();
+  // So the modal's button, outside the form, submits it, and Enter with it.
+  const formId = useId();
+  const once = useSubmitOnce(editing !== null);
 
   const futureQuery = useQuery({
     queryKey: ["dashboard", "future", horizon],
@@ -399,10 +403,17 @@ export function FuturePage() {
         title={editing === "new" ? "Novo planejado" : "Editar planejado"}
         open={editing !== null}
         onCancel={() => setEditing(null)}
-        onOk={() => form.submit()}
+        okButtonProps={{ htmlType: "submit", form: formId }}
         confirmLoading={saveMutation.isPending}
       >
-        <Form form={form} layout="vertical" onFinish={(values) => saveMutation.mutate(values)}>
+        <Form
+          id={formId}
+          form={form}
+          layout="vertical"
+          onFinish={(values) =>
+            once.start() && saveMutation.mutate(values, { onError: once.release })
+          }
+        >
           <Form.Item name="direction">
             <Segmented<TransactionDirection>
               block
@@ -467,6 +478,8 @@ function ConfirmPlannedModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<{ amount: number; date: Dayjs }>();
+  const formId = useId();
+  const once = useSubmitOnce(item !== null);
   // Kept while the modal closes.
   const [last, setLast] = useState(item);
   if (item && item !== last) setLast(item);
@@ -490,7 +503,7 @@ function ConfirmPlannedModal({
       title={`${last?.description ?? ""} aconteceu`}
       open={item !== null}
       onCancel={onClose}
-      onOk={() => form.submit()}
+      okButtonProps={{ htmlType: "submit", form: formId }}
       okText="Lançar"
       confirmLoading={confirm.isPending}
       destroyOnHidden
@@ -498,6 +511,7 @@ function ConfirmPlannedModal({
     >
       {last && planned && (
         <Form
+          id={formId}
           form={form}
           // Each item starts from its own plan, not from what the last one had.
           preserve={false}
@@ -508,7 +522,7 @@ function ConfirmPlannedModal({
             amount: Number(last.amount),
             date: planned.isAfter(dayjs(), "day") ? dayjs() : planned,
           }}
-          onFinish={(values) => confirm.mutate(values)}
+          onFinish={(values) => once.start() && confirm.mutate(values, { onError: once.release })}
         >
           <p className="muted" style={{ marginTop: 0 }}>
             Previsto: {formatMoney(last.amount)} em {planned.format("DD/MM/YYYY")}. Vira transação

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   Card,
@@ -47,7 +47,6 @@ interface AccountFormValues {
  * amount, changed from a given month on (the months before keep theirs). */
 export function AccountsPage() {
   const { accounts, isLoading } = useAccounts();
-  const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [form] = Form.useForm<AccountFormValues>();
   const [cover, setCover] = useState<TransferDefaults | null>(null);
@@ -84,12 +83,6 @@ export function AccountsPage() {
     );
     const amount = active.reduce((t, r) => t + Number(r.amount), 0);
     return amount > 0 ? { amount, from: month > thisMonth ? month : null } : null;
-  };
-
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    queryClient.invalidateQueries({ queryKey: ["allocations"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   };
 
   const open = (account: Account | "new") => {
@@ -146,15 +139,13 @@ export function AccountsPage() {
       }
     },
     onSuccess: () => {
-      refresh();
       setEditing(null);
     },
   });
 
-  const removeMutation = useMutation({ mutationFn: accountsApi.remove, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: accountsApi.remove });
   const removeAllocationMutation = useMutation({
     mutationFn: budgetsApi.removeAllocation,
-    onSuccess: refresh,
   });
 
   const remainderOn = Form.useWatch("receives_remainder", form);
@@ -447,7 +438,6 @@ export function AccountsPage() {
 
 /** The monthly salary the budgets come out of, and how much of it no budget takes. */
 function SalaryCard() {
-  const queryClient = useQueryClient();
   const overview = useQuery({
     queryKey: ["dashboard", "budgets"],
     queryFn: budgetsApi.overview,
@@ -455,18 +445,13 @@ function SalaryCard() {
   const salaries = useQuery({ queryKey: ["salaries"], queryFn: planningApi.salaries }).data ?? [];
   const [amount, setAmount] = useState<number | null>(null);
   const [month, setMonth] = useState<Dayjs>(dayjs().add(1, "month").startOf("month"));
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["salaries"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  };
   const saveMutation = useMutation({
     mutationFn: () => planningApi.setSalary(month.format("YYYY-MM-01"), amount!.toFixed(2)),
     onSuccess: () => {
       setAmount(null);
-      refresh();
     },
   });
-  const removeMutation = useMutation({ mutationFn: planningApi.removeSalary, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: planningApi.removeSalary });
   if (!overview) return null;
   const unallocated = overview.unallocated == null ? null : Number(overview.unallocated);
 

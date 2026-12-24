@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   Checkbox,
@@ -73,19 +73,24 @@ export function AddTransactionModal({
 }) {
   const editing = Boolean(transaction || purchase);
   const { accounts, wallets, allAccounts, selectedAccountId } = useAccounts();
-  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const amountRef = useRef<InputNumberRef>(null);
   const [again, setAgain] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const categoriesQuery = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
+  const categoriesQuery = useQuery({
+    queryKey: ["categories"],
+    queryFn: categoriesApi.list,
+  });
   const subcategoriesQuery = useQuery({
     queryKey: ["subcategories"],
     queryFn: () => subcategoriesApi.list(),
   });
   const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list });
-  const limitsQuery = useQuery({ queryKey: ["limits"], queryFn: limitsApi.list });
+  const limitsQuery = useQuery({
+    queryKey: ["limits"],
+    queryFn: limitsApi.list,
+  });
   const trips = useQuery({ queryKey: ["trips"], queryFn: tripsApi.list }).data ?? [];
 
   const accountId: string | undefined = Form.useWatch("account_id", form);
@@ -118,8 +123,6 @@ export function AddTransactionModal({
   const focusAmount = () => setTimeout(() => amountRef.current?.focus(), 60);
 
   const done = (count = 1) => {
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     if (again && !editing) {
       // Same settings, a fresh amount and note, ready to type.
       message.success(count > 1 ? "Parcelamento salvo" : "Transação salva");
@@ -142,10 +145,7 @@ export function AddTransactionModal({
       purchase
         ? installmentsApi.update(purchase.id, values)
         : installmentsApi.create({ account_id, ...values }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
-      done(2);
-    },
+    onSuccess: () => done(2),
   });
 
   useEffect(() => {

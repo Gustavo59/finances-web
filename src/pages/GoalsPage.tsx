@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   Card,
@@ -48,7 +48,6 @@ function forecastText(p: GoalProgress): string {
  * tagged with it (rules in finances-api's app/services/goals.py). */
 export function GoalsPage() {
   const { accounts } = useAccounts();
-  const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Goal | "new" | null>(null);
   const [form] = Form.useForm<GoalFormValues>();
 
@@ -61,12 +60,6 @@ export function GoalsPage() {
     () => new Map(progress.flatMap((a) => a.goals).map((g) => [g.goal_id, g])),
     [progress],
   );
-
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["goals"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-  };
 
   const formAccount = Form.useWatch("account_id", form);
   const shareTaken = (accountId?: string) =>
@@ -110,11 +103,10 @@ export function GoalsPage() {
         : goalsApi.update(editing!.id, body);
     },
     onSuccess: () => {
-      refresh();
       setEditing(null);
     },
   });
-  const removeMutation = useMutation({ mutationFn: goalsApi.remove, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: goalsApi.remove });
 
   const byAccount = accounts
     .map((account) => ({

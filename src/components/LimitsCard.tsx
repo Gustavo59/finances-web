@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   Card,
@@ -24,16 +24,11 @@ import { formatMoney } from "./Money";
  * the projection expects each limit to be spent every month. */
 export function LimitsCard() {
   const { accounts } = useAccounts();
-  const queryClient = useQueryClient();
   const limits = useQuery({ queryKey: ["limits"], queryFn: limitsApi.list }).data ?? [];
   const usage =
     useQuery({ queryKey: ["dashboard", "limits"], queryFn: () => limitsApi.usage() }).data ?? [];
   const [editing, setEditing] = useState<SpendingLimit | "new" | null>(null);
   const [form] = Form.useForm();
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["limits"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  };
   const save = useMutation({
     mutationFn: (v: { name: string; account_id: string; monthly_amount: number }) =>
       editing === "new"
@@ -47,11 +42,10 @@ export function LimitsCard() {
             monthly_amount: v.monthly_amount.toFixed(2),
           }),
     onSuccess: () => {
-      refresh();
       setEditing(null);
     },
   });
-  const remove = useMutation({ mutationFn: limitsApi.remove, onSuccess: refresh });
+  const remove = useMutation({ mutationFn: limitsApi.remove });
   const open = (limit: SpendingLimit | "new") => {
     form.resetFields();
     if (limit === "new")

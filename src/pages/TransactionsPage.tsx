@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   Checkbox,
@@ -77,7 +77,6 @@ function capitalize(text: string): string {
  */
 export function TransactionsPage({ period }: { period: Period }) {
   const { accounts, allAccounts } = useAccounts();
-  const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [accountIds, setAccountIds] = useState<string[]>([]);
@@ -120,23 +119,20 @@ export function TransactionsPage({ period }: { period: Period }) {
   const bulkRemoveMutation = useMutation({
     mutationFn: (ids: string[]) => Promise.all(ids.map((id) => transactionsApi.remove(id))),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setSelectedIds(new Set());
     },
-    onError: () => message.error("Não foi possível excluir uma ou mais transações selecionadas."),
+    onError: () => {
+      message.error("Não foi possível excluir uma ou mais transações selecionadas.");
+    },
   });
 
   const removeMutation = useMutation({
     mutationFn: transactionsApi.remove,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    },
-    onError: () =>
+    onError: () => {
       message.error(
         "Não foi possível excluir — esta transação pode pertencer a uma compra parcelada.",
-      ),
+      );
+    },
   });
 
   const accountById = useMemo(() => new Map(allAccounts.map((a) => [a.id, a])), [allAccounts]);

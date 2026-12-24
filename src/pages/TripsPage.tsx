@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   Card,
@@ -29,17 +29,12 @@ import { formatCurrency } from "../utils/currency";
  * currency is valued by what that currency cost (the API's average cost),
  * and reimbursements (a friend paying back) reduce the total. */
 export function TripsPage() {
-  const queryClient = useQueryClient();
   const trips = useQuery({ queryKey: ["trips"], queryFn: tripsApi.list }).data ?? [];
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<Trip | "new" | null>(null);
   const [form] = Form.useForm<{ name: string; dates: [Dayjs, Dayjs]; note?: string }>();
   const current = trips.find((t) => t.id === selected) ?? trips[0];
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["trips"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-  };
   const save = useMutation({
     mutationFn: (v: { name: string; dates: [Dayjs, Dayjs]; note?: string }) => {
       const body = {
@@ -51,7 +46,6 @@ export function TripsPage() {
       return editing === "new" ? tripsApi.create(body) : tripsApi.update(editing!.id, body);
     },
     onSuccess: (trip) => {
-      refresh();
       setSelected(trip.id);
       setEditing(null);
     },
@@ -60,7 +54,6 @@ export function TripsPage() {
     mutationFn: tripsApi.remove,
     onSuccess: () => {
       setSelected(null);
-      refresh();
     },
   });
   const open = (trip: Trip | "new") => {

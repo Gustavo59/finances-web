@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   DatePicker,
@@ -57,7 +57,6 @@ export function TransferModal({
   onClose: () => void;
 }) {
   const { accounts, wallets, allAccounts } = useAccounts();
-  const queryClient = useQueryClient();
   const [form] = Form.useForm<TransferFormValues>();
   const budgets = useQuery({
     queryKey: ["dashboard", "budgets"],
@@ -87,13 +86,6 @@ export function TransferModal({
         : { from_currency: "BRL", to_currency: "BRL", ...defaults, date: dayjs() },
     );
   }, [open, transfer, defaults, form]);
-
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["transfers"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    onClose();
-  };
 
   const toId = Form.useWatch("to_account_id", form);
   const fromId = Form.useWatch("from_account_id", form);
@@ -125,9 +117,9 @@ export function TransferModal({
             to_currency: values.to_currency,
           });
     },
-    onSuccess: refresh,
+    onSuccess: onClose,
   });
-  const removeMutation = useMutation({ mutationFn: transfersApi.remove, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: transfersApi.remove, onSuccess: onClose });
 
   const owed = isWallet(toId) ? 0 : -balanceOf(toId);
   const groups = [

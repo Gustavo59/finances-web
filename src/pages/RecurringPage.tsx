@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Alert,
   Button,
@@ -52,7 +52,6 @@ function defaultStart(day: number): Dayjs {
  * transaction on its day; the ones still ahead count in the budgets. */
 export function RecurringPage() {
   const { accounts } = useAccounts();
-  const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Recurrence | "new" | null>(null);
   const [form] = Form.useForm<RecurrenceFormValues>();
 
@@ -74,13 +73,6 @@ export function RecurringPage() {
     () => new Map(subcategories.map((s) => [s.id, s])),
     [subcategories],
   );
-
-  const refresh = () => {
-    // Saving can launch occurrences already due, and changes every budget.
-    queryClient.invalidateQueries({ queryKey: ["recurrences"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  };
 
   const open = (rec: Recurrence | "new") => {
     form.resetFields();
@@ -127,11 +119,10 @@ export function RecurringPage() {
         : recurrencesApi.update(editing!.id, body);
     },
     onSuccess: () => {
-      refresh();
       setEditing(null);
     },
   });
-  const removeMutation = useMutation({ mutationFn: recurrencesApi.remove, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: recurrencesApi.remove });
 
   const categoryId = Form.useWatch("category_id", form);
   const startMonth = Form.useWatch("start_month", form);

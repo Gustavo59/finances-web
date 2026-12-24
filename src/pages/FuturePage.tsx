@@ -1,5 +1,5 @@
 import { Suspense, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Alert,
   Button,
@@ -60,7 +60,6 @@ interface PlannedFormValues {
  */
 export function FuturePage() {
   const { accounts } = useAccounts();
-  const queryClient = useQueryClient();
   const [horizon, setHorizon] = useState(24);
   const [editing, setEditing] = useState<PlannedItem | "new" | null>(null);
   const [form] = Form.useForm<PlannedFormValues>();
@@ -103,12 +102,6 @@ export function FuturePage() {
     };
   });
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["planned"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-  };
-
   const open = (item: PlannedItem | "new") => {
     form.resetFields();
     form.setFieldsValue(
@@ -145,14 +138,12 @@ export function FuturePage() {
         : planningApi.updatePlanned(editing!.id, body);
     },
     onSuccess: () => {
-      refresh();
       setEditing(null);
     },
   });
-  const removeMutation = useMutation({ mutationFn: planningApi.removePlanned, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: planningApi.removePlanned });
   const confirmMutation = useMutation({
     mutationFn: (id: string) => planningApi.confirmPlanned(id),
-    onSuccess: refresh,
   });
 
   const chartData = useMemo(

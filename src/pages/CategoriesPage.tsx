@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Button,
   ColorPicker,
@@ -28,8 +28,6 @@ import type { Category, CategoryInput, Subcategory, SubcategoryInput } from "../
  * the bare category when they don't — see the API's `resolve_category_id`.
  */
 export function CategoriesPage() {
-  const queryClient = useQueryClient();
-
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [categoryForm] = Form.useForm<CategoryInput>();
@@ -53,27 +51,18 @@ export function CategoriesPage() {
     return map;
   }, [subcategoriesQuery.data]);
 
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ["categories"] });
-    queryClient.invalidateQueries({ queryKey: ["subcategories"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  };
-
   const saveCategoryMutation = useMutation({
     mutationFn: (values: CategoryInput) =>
       editingCategory
         ? categoriesApi.update(editingCategory.id, values)
         : categoriesApi.create(values),
     onSuccess: () => {
-      invalidateAll();
       setCategoryModalOpen(false);
     },
   });
 
   const removeCategoryMutation = useMutation({
     mutationFn: categoriesApi.remove,
-    onSuccess: invalidateAll,
   });
 
   const saveSubcategoryMutation = useMutation({
@@ -82,14 +71,12 @@ export function CategoriesPage() {
         ? subcategoriesApi.update(editingSubcategory.id, values)
         : subcategoriesApi.create(values),
     onSuccess: () => {
-      invalidateAll();
       setSubcategoryModalOpen(false);
     },
   });
 
   const removeSubcategoryMutation = useMutation({
     mutationFn: subcategoriesApi.remove,
-    onSuccess: invalidateAll,
   });
 
   function openCreateCategory() {

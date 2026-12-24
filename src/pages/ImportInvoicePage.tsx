@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Empty, Select, Space, Table, Typography, Upload, message } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd";
@@ -23,7 +23,6 @@ const BANK_OPTIONS = [{ value: "inter", label: "Banco Inter" }];
  */
 export function ImportInvoicePage() {
   const { selectedAccountId } = useAccounts();
-  const queryClient = useQueryClient();
 
   const [bank, setBank] = useState("inter");
   const [file, setFile] = useState<File | null>(null);
@@ -36,7 +35,9 @@ export function ImportInvoicePage() {
       setParsed(data.transactions);
       setSelectedKeys(data.transactions.map((_, index) => index));
     },
-    onError: () => message.error("Não foi possível ler essa fatura."),
+    onError: () => {
+      message.error("Não foi possível ler essa fatura.");
+    },
   });
 
   const confirmMutation = useMutation({
@@ -46,14 +47,14 @@ export function ImportInvoicePage() {
         transactions: selectedKeys.map((key) => parsed![key as number]),
       }),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       message.success(`${created.length} transação(ões) importada(s).`);
       setFile(null);
       setParsed(null);
       setSelectedKeys([]);
     },
-    onError: () => message.error("Não foi possível importar as transações."),
+    onError: () => {
+      message.error("Não foi possível importar as transações.");
+    },
   });
 
   const selectedTotal = selectedKeys.reduce<number>(

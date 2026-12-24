@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button, Card, Form, Input, Modal, Popconfirm, Table, Tooltip } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { accountsApi } from "../api/accounts";
@@ -13,15 +13,10 @@ import { formatMoney } from "./Money";
  * exchanges into it show the effective rate and the fees. */
 export function WalletsCard() {
   const { wallets, allAccounts } = useAccounts();
-  const queryClient = useQueryClient();
   const balances =
     useQuery({ queryKey: ["dashboard", "wallets"], queryFn: walletsApi.balances }).data ?? [];
   const [creating, setCreating] = useState(false);
   const [form] = Form.useForm<{ name: string }>();
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  };
   const create = useMutation({
     mutationFn: (name: string) =>
       accountsApi.create({
@@ -33,11 +28,10 @@ export function WalletsCard() {
         kind: "wallet",
       }),
     onSuccess: () => {
-      refresh();
       setCreating(false);
     },
   });
-  const remove = useMutation({ mutationFn: accountsApi.remove, onSuccess: refresh });
+  const remove = useMutation({ mutationFn: accountsApi.remove });
 
   return (
     <Card

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { PageHeader } from "../components/PageHeader";
 import { Button, Empty, Popconfirm, Progress, Select, Space, Spin, Tag } from "antd";
 import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
@@ -19,7 +19,6 @@ import { formatMoney } from "../components/Money";
  */
 export function InstallmentsPage() {
   const { accounts } = useAccounts();
-  const queryClient = useQueryClient();
   const [accountFilter, setAccountFilter] = useState<string>("all");
   // Kept while the modal closes, so it doesn't flash back to "Nova transação".
   const [editing, setEditing] = useState<InstallmentPurchase | null>(null);
@@ -34,16 +33,10 @@ export function InstallmentsPage() {
     (p) => accountFilter === "all" || p.account_id === accountFilter,
   );
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["installment-purchases"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  };
-  const removeMutation = useMutation({ mutationFn: installmentsApi.remove, onSuccess: refresh });
-  const settleMutation = useMutation({ mutationFn: installmentsApi.settle, onSuccess: refresh });
+  const removeMutation = useMutation({ mutationFn: installmentsApi.remove });
+  const settleMutation = useMutation({ mutationFn: installmentsApi.settle });
   const unsettleMutation = useMutation({
     mutationFn: installmentsApi.unsettle,
-    onSuccess: refresh,
   });
 
   const today = dayjs();

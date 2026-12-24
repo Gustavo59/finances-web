@@ -16,14 +16,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Transações: the selected ones can have their category, limit or trip changed at once, and "Sem categoria (n)" shows only what still has none.
 - Futuro: confirming a planned item asks for the real amount and day (the planned amount, and today when its day is still ahead).
 - "Gastos por categoria": in a month, each category says its average over the 3 months before, up to the same day, and how much more or less this one is.
+- Shortcuts: N new transaction, T transfer, / search; Enter saves the transaction, transfer and planned forms.
+- Transações: "Buscar em todo o período" when a search finds little, and "Desfazer" after deleting.
+- Rows open what they show: recent transactions, categories and commitments on the dashboard, a trip's transactions, and an installment opens its purchase. "Ver todas" on the recent ones.
 - Nova transação: the note suggests the ones used before (accents don't matter); choosing one fills the category, subcategory and limit of the last time, except what was already picked by hand.
 
 ### Changed
 
+- Searching transactions ignores accents and finds every word, in any order.
+- Helper text is darker, easier to read. "Sem categoria" and "Enviado para carteiras" no longer share one grey.
 - Importar fatura: the destination starts at the account that gets the rest of the salary, like new purchases.
 
 ### Fixed
 
+- Nova transação: going to another account and back keeps the limit.
 - On a phone's width the header no longer overlaps the page.
 
 ## [0.24.0] - 2026-12-24

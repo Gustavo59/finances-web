@@ -3,17 +3,19 @@ import { SpendCard } from "../components/SpendCard";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton, Table, Tooltip } from "antd";
 import dayjs from "dayjs";
+import { useNavigate } from "react-router-dom";
 import { budgetsApi } from "../api/budgets";
 import { dashboardApi } from "../api/dashboard";
 import { recurrencesApi } from "../api/recurrences";
 import { planningApi } from "../api/planning";
-import type { Account, Budget, FutureMonth } from "../api/types";
+import type { Account, Budget, FutureMonth, Transaction } from "../api/types";
 import { formatMonth, recoveryText } from "../utils/budgets";
 import { useAccounts } from "../context/AccountContext";
 import { BalanceStatement } from "../components/BalanceStatement";
 import { CashFlowCard } from "../components/CashFlowCard";
 import { ExpensesStructureCard } from "../components/ExpensesStructureCard";
 import { LastTransactionsCard } from "../components/LastTransactionsCard";
+import { TransactionEditor } from "../components/TransactionEditor";
 import { PageHeader } from "../components/PageHeader";
 import { formatMoney } from "../components/Money";
 import { walletsApi } from "../api/trips";
@@ -38,6 +40,8 @@ export function DashboardPage({ period }: { period: Period }) {
     if (id) localStorage.setItem(SCOPE_KEY, id);
     else localStorage.removeItem(SCOPE_KEY);
   };
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState<Transaction | null>(null);
   // A remembered account that no longer exists means "all".
   const scopeId = scope && accounts.some((a) => a.id === scope) ? scope : null;
   const scopeAccount = accounts.find((a) => a.id === scopeId);
@@ -102,7 +106,8 @@ export function DashboardPage({ period }: { period: Period }) {
       date: t.date,
       amount: t.amount,
       accountId: t.account_id,
-      recurring: false,
+      recurrenceId: null as string | null,
+      transaction: t as Transaction | null,
     })),
     ...(recurrencesQuery.data ?? [])
       .filter(
@@ -118,7 +123,8 @@ export function DashboardPage({ period }: { period: Period }) {
         date: r.next_date!,
         amount: r.amount,
         accountId: r.account_id,
-        recurring: true,
+        recurrenceId: r.id,
+        transaction: null,
       })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -349,13 +355,25 @@ export function DashboardPage({ period }: { period: Period }) {
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nada a pagar pela frente" />
           ) : (
             commitments.map((item) => (
-              <div key={item.id} className="mini-row">
+              <div
+                key={item.id}
+                className="mini-row mini-row--link"
+                onClick={() =>
+                  item.transaction
+                    ? setEditing(item.transaction)
+                    : navigate("/recurring", { state: { open: item.recurrenceId } })
+                }
+              >
                 <div style={{ minWidth: 0 }}>
-                  <div className="mini-row__title">{item.note}</div>
+                  <div className="mini-row__title">
+                    <button type="button" className="text-button">
+                      {item.note || "Sem nota"}
+                    </button>
+                  </div>
                   <div className="mini-row__meta">
                     {dayjs(item.date).format("DD [de] MMM")}
                     {!scopeId && ` · ${accountName.get(item.accountId) ?? ""}`}
-                    {item.recurring && " · recorrente"}
+                    {item.recurrenceId && " · recorrente"}
                   </div>
                 </div>
                 <span className="mini-row__amount">{formatMoney(item.amount)}</span>
@@ -365,6 +383,7 @@ export function DashboardPage({ period }: { period: Period }) {
         </Card>
         {!futureMonth && <LastTransactionsCard accountId={scopeId} />}
       </div>
+      <TransactionEditor transaction={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

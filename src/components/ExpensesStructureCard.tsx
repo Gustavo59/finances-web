@@ -1,8 +1,11 @@
 import { Suspense, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton } from "antd";
+import { useNavigate } from "react-router-dom";
 import { Pie } from "./charts";
 import { dashboardApi } from "../api/dashboard";
+import { subcategoriesApi } from "../api/subcategories";
+import type { TransactionsLink } from "../utils/links";
 import { formatMoney } from "./Money";
 
 /** "R$ 80,00 a mais" than the average. */
@@ -43,6 +46,15 @@ export function ExpensesStructureCard({
     queryKey: ["dashboard", "expenses-by-category", accountId, dateFrom, dateTo, compare],
     queryFn: () => dashboardApi.expensesByCategory(accountId, dateFrom, dateTo, compare),
   });
+
+  const subcategories =
+    useQuery({ queryKey: ["subcategories"], queryFn: () => subcategoriesApi.list() }).data ?? [];
+  /** A row is a subcategory when there is one, else a category, "none" or "wallets". */
+  const categoryToken = (id: string) =>
+    id === "none" || id === "wallets"
+      ? id
+      : `${subcategories.some((s) => s.id === id) ? "sub" : "cat"}:${id}`;
+  const navigate = useNavigate();
 
   const items = data?.items ?? [];
   // Each category's own color (picked so related kinds share a hue family).
@@ -88,7 +100,15 @@ export function ExpensesStructureCard({
             {items.map((item) => (
               <div
                 key={item.category_id}
-                style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}
+                className="category-row"
+                onClick={() =>
+                  navigate("/transactions", {
+                    state: {
+                      accountId: accountId ?? undefined,
+                      category: categoryToken(item.category_id),
+                    } satisfies TransactionsLink,
+                  })
+                }
               >
                 <span
                   style={{
@@ -100,7 +120,11 @@ export function ExpensesStructureCard({
                   }}
                 />
                 <span className="category-line">
-                  <span className="category-line__name">{item.name}</span>
+                  <span className="category-line__name">
+                    <button type="button" className="text-button">
+                      {item.name}
+                    </button>
+                  </span>
                   <span style={{ fontWeight: 600 }}>{formatMoney(item.total)}</span>
                   {item.average !== null && (
                     <>

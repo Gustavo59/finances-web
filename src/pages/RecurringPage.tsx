@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -101,6 +102,19 @@ export function RecurringPage() {
     }
     setEditing(rec);
   };
+
+  // Coming from a link to one of them (the dashboard's commitments): opens it, once.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const linked = recurrences.find(
+    (r) => r.id === (location.state as { open?: string } | null)?.open,
+  );
+  useEffect(() => {
+    if (!linked) return;
+    open(linked);
+    void navigate(".", { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked]);
 
   const saveMutation = useMutation({
     mutationFn: (values: RecurrenceFormValues) => {

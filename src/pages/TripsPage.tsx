@@ -21,6 +21,7 @@ import { categoriesApi } from "../api/categories";
 import type { Transaction, Trip } from "../api/types";
 import { PageHeader } from "../components/PageHeader";
 import { formatMoney } from "../components/Money";
+import { TransactionEditor } from "../components/TransactionEditor";
 import { useAccounts } from "../context/AccountContext";
 import { formatCurrency } from "../utils/currency";
 
@@ -157,6 +158,7 @@ function TripDetail({
   onRemove: () => void;
 }) {
   const { allAccounts } = useAccounts();
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const summary = useQuery({
     queryKey: ["transactions", "trip-summary", trip.id],
     queryFn: () => tripsApi.summary(trip.id),
@@ -237,12 +239,18 @@ function TripDetail({
         rowKey="id"
         size="small"
         dataSource={rows}
+        rowClassName="budget-row"
+        onRow={(t) => ({ onClick: () => setEditing(t) })}
         pagination={{ pageSize: 15, hideOnSinglePage: true, showSizeChanger: false }}
         columns={[
           { title: "Data", dataIndex: "date", render: (d: string) => dayjs(d).format("DD/MM") },
           {
             title: "Descrição",
-            render: (_, t) => t.note || categoryName(t.category_id),
+            render: (_, t) => (
+              <button type="button" className="text-button">
+                {t.note || categoryName(t.category_id)}
+              </button>
+            ),
           },
           {
             title: "Conta",
@@ -270,6 +278,7 @@ function TripDetail({
           },
         ]}
       />
+      <TransactionEditor transaction={editing} onClose={() => setEditing(null)} />
     </Card>
   );
 }

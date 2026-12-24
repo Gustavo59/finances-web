@@ -1,11 +1,15 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton } from "antd";
 import dayjs from "dayjs";
+import { Link } from "react-router-dom";
 import { transactionsApi } from "../api/transactions";
 import { categoriesApi } from "../api/categories";
 import { formatCurrency } from "../utils/currency";
+import type { Transaction } from "../api/types";
+import type { TransactionsLink } from "../utils/links";
 import { Money } from "./Money";
+import { TransactionEditor } from "./TransactionEditor";
 
 /** The 5 most recent transactions for the selected account, mirroring
  * Wallet's Last Records widget — recent activity visible right on the
@@ -35,8 +39,23 @@ export function LastTransactionsCard({
   });
   const { data: categories } = useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list });
 
+  const [editing, setEditing] = useState<Transaction | null>(null);
+
   return (
-    <Card title="Últimas transações" size="small" className="fill-card" style={style}>
+    <Card
+      title="Últimas transações"
+      size="small"
+      className="fill-card"
+      style={style}
+      extra={
+        <Link
+          to="/transactions"
+          state={{ accountId: accountId ?? undefined } satisfies TransactionsLink}
+        >
+          Ver todas
+        </Link>
+      }
+    >
       {isLoading ? (
         <Skeleton active />
       ) : !transactions || transactions.length === 0 ? (
@@ -46,16 +65,22 @@ export function LastTransactionsCard({
           const category = categories?.find((c) => c.id === transaction.category_id);
 
           return (
-            <div key={transaction.id} className="mini-row">
+            <div
+              key={transaction.id}
+              className="mini-row mini-row--link"
+              onClick={() => setEditing(transaction)}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                 <div className="icon-bubble">
                   {transaction.transfer_id ? "⇄" : (category?.icon ?? "•")}
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div className="mini-row__title">
-                    {transaction.note ||
-                      category?.name ||
-                      (transaction.transfer_id ? "Transferência" : "Sem categoria")}
+                    <button type="button" className="text-button">
+                      {transaction.note ||
+                        category?.name ||
+                        (transaction.transfer_id ? "Transferência" : "Sem categoria")}
+                    </button>
                   </div>
                   <div className="mini-row__meta">
                     {dayjs(transaction.date).format("DD [de] MMM")}
@@ -85,6 +110,7 @@ export function LastTransactionsCard({
           );
         })
       )}
+      <TransactionEditor transaction={editing} onClose={() => setEditing(null)} />
     </Card>
   );
 }

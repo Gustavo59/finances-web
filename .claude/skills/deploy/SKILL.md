@@ -11,7 +11,7 @@ This is a local-only Docker Compose stack — no remote push involved, so this i
 docker compose up -d --build web
 ```
 
-`VITE_API_URL` is baked into the static bundle at build time (see `Dockerfile`'s `ARG`/`ENV` and `docker-compose.yml`'s `build.args`) — there's no runtime env var to set separately, and the value there already points at `finances-api` on `localhost:8093`.
+`VITE_API_URL` is baked into the static bundle at build time (see `Dockerfile`'s `ARG`/`ENV` and `docker-compose.yml`'s `build.args`) — there's no runtime env var to set separately, and the value there already points at `finances-api` on `127.0.0.1:8093` (not `localhost`: see `src/api/client.ts`).
 
 ## Confirm it's healthy
 

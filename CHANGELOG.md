@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Going back and forth between pages reuses what was loaded in the last 30 seconds instead of asking for all of it again.
 - Transações answers at once when ticking a row or typing in the search with a whole year on screen.
 - Rows that open something (transactions, bills, goals, trips, the dashboard's accounts) can be reached and opened with the keyboard, and icon-only buttons and filters have names for screen readers.
+- The first numbers show up about half a second sooner: the app no longer waits for an IPv6 address the API doesn't listen on.
 
 ### Fixed
 

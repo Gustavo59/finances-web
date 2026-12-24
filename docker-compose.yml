@@ -5,7 +5,7 @@ services:
     build:
       context: .
       args:
-        VITE_API_URL: http://localhost:8093/api/v1
+        VITE_API_URL: http://127.0.0.1:8093/api/v1
     # Only this computer, not the whole home network.
     ports:
       - "127.0.0.1:3003:3003"

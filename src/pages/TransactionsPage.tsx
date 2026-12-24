@@ -16,7 +16,7 @@ import {
   Typography,
   message,
 } from "antd";
-import { DownloadOutlined } from "@ant-design/icons";
+import { CloseOutlined, DownloadOutlined } from "@ant-design/icons";
 import { downloadCsv } from "../utils/csv";
 import { capitalize } from "../utils/text";
 import dayjs from "dayjs";
@@ -31,6 +31,7 @@ import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import { AddTransactionModal } from "../components/AddTransactionModal";
+import { BulkEditModal } from "../components/BulkEditModal";
 import { TransactionRow } from "../components/TransactionRow";
 import { TransferModal } from "../components/TransferModal";
 import { Money } from "../components/Money";
@@ -43,13 +44,24 @@ import type { Transaction, TransactionDirection, Transfer } from "../api/types";
  * resolve_category_id), matching on `cat:` already covers every
  * transaction under that category — bare or drilled into any of its
  * subcategories — with no need to also select each child individually.
+ * `none` is what still has no category (a transfer never does, so it isn't
+ * missing one) and `wallets` the money sent from a verba to a wallet, the
+ * two extra rows of "Gastos por categoria".
  */
-function matchesCategoryFilter(transaction: Transaction, token: string): boolean {
+function matchesCategoryFilter(
+  transaction: Transaction,
+  token: string,
+  sentToWallet: (transaction: Transaction) => boolean,
+): boolean {
+  if (token === "none") return isUncategorized(transaction);
+  if (token === "wallets") return sentToWallet(transaction);
   const [kind, id] = token.split(":");
   if (kind === "cat") return transaction.category_id === id;
   if (kind === "sub") return transaction.subcategory_id === id;
   return false;
 }
+
+const isUncategorized = (t: Transaction) => !t.category_id && !t.transfer_id;
 
 type SortOption = "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
 
@@ -89,6 +101,7 @@ export function TransactionsPage({ period }: { period: Period }) {
   const [maxAmount, setMaxAmount] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("date_desc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null);
   const { data: transfers = [] } = useQuery({
@@ -154,8 +167,15 @@ export function TransactionsPage({ period }: { period: Period }) {
     [subcategoriesQuery.data],
   );
   const categoryFilterOptions = useMemo(
-    () =>
-      (categoriesQuery.data ?? []).map((category) => ({
+    () => [
+      {
+        label: "Sem categoria",
+        options: [
+          { value: "none", label: "Sem categoria" },
+          { value: "wallets", label: "Enviado para carteiras" },
+        ],
+      },
+      ...(categoriesQuery.data ?? []).map((category) => ({
         label: category.name,
         options: [
           { value: `cat:${category.id}`, label: category.name },
@@ -164,7 +184,22 @@ export function TransactionsPage({ period }: { period: Period }) {
             .map((s) => ({ value: `sub:${s.id}`, label: s.name })),
         ],
       })),
+    ],
     [categoriesQuery.data, subcategoriesQuery.data],
+  );
+  /** Money that left a verba for a wallet: spending, as far as the verbas go. */
+  const sentToWallet = useCallback(
+    (t: Transaction) => {
+      const transfer = t.transfer_id ? transferById.get(t.transfer_id) : undefined;
+      const isWallet = (id?: string) => accountById.get(id ?? "")?.kind === "wallet";
+      return (
+        t.direction === "expense" &&
+        transfer !== undefined &&
+        !isWallet(transfer.from_account_id) &&
+        isWallet(transfer.to_account_id)
+      );
+    },
+    [transferById, accountById],
   );
 
   const filteredTransactions = useMemo(() => {
@@ -185,7 +220,9 @@ export function TransactionsPage({ period }: { period: Period }) {
     }
     if (accountIds.length > 0) items = items.filter((t) => accountIds.includes(t.account_id));
     if (categoryFilters.length > 0) {
-      items = items.filter((t) => categoryFilters.some((token) => matchesCategoryFilter(t, token)));
+      items = items.filter((t) =>
+        categoryFilters.some((token) => matchesCategoryFilter(t, token, sentToWallet)),
+      );
     }
     if (direction !== "all") items = items.filter((t) => t.direction === direction);
     if (minAmount != null) items = items.filter((t) => Number(t.amount) >= minAmount);
@@ -216,6 +253,7 @@ export function TransactionsPage({ period }: { period: Period }) {
     subcategoryById,
     accountIds,
     categoryFilters,
+    sentToWallet,
     direction,
     minAmount,
     maxAmount,
@@ -238,6 +276,8 @@ export function TransactionsPage({ period }: { period: Period }) {
     .map((t) => t.id);
   // Only what is on screen: a selection made before changing the period or a filter doesn't count.
   const selectedHere = selectableIds.filter((id) => selectedIds.has(id));
+  const uncategorized = (transactionsQuery.data ?? []).filter(isUncategorized).length;
+  const onlyUncategorized = categoryFilters.length === 1 && categoryFilters[0] === "none";
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
 
   function toggleSelectAll() {
@@ -438,8 +478,25 @@ export function TransactionsPage({ period }: { period: Period }) {
             {filteredTransactions.length} transaç{filteredTransactions.length === 1 ? "ão" : "ões"}{" "}
             encontrada{filteredTransactions.length === 1 ? "" : "s"}
           </Typography.Text>
+          {(uncategorized > 0 || onlyUncategorized) && (
+            <Button
+              size="small"
+              type={onlyUncategorized ? "default" : "text"}
+              aria-pressed={onlyUncategorized}
+              icon={onlyUncategorized ? <CloseOutlined /> : undefined}
+              iconPlacement="end"
+              onClick={() => setCategoryFilters(onlyUncategorized ? [] : ["none"])}
+            >
+              Sem categoria ({uncategorized})
+            </Button>
+          )}
         </Space>
         <Space size="middle">
+          {selectedHere.length > 0 && (
+            <Button onClick={() => setBulkOpen(true)}>
+              Editar selecionadas ({selectedHere.length})
+            </Button>
+          )}
           {selectedHere.length > 0 && (
             <Popconfirm
               title={`Excluir ${selectedHere.length} transação(ões)?`}
@@ -490,6 +547,15 @@ export function TransactionsPage({ period }: { period: Period }) {
         </Space>
       )}
 
+      <BulkEditModal
+        open={bulkOpen}
+        transactions={filteredTransactions.filter((t) => selectedHere.includes(t.id))}
+        onClose={() => setBulkOpen(false)}
+        onDone={() => {
+          setBulkOpen(false);
+          setSelectedIds(new Set());
+        }}
+      />
       <AddTransactionModal
         open={!!editingTransaction}
         transaction={editingTransaction}

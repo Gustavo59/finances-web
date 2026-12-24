@@ -62,6 +62,7 @@ export function TransferModal({
     queryKey: ["dashboard", "budgets"],
     queryFn: budgetsApi.overview,
     enabled: open,
+    throwOnError: false,
   }).data;
   const balanceOf = (id?: string) =>
     Number(budgets?.budgets.find((b) => b.account_id === id)?.balance ?? 0);

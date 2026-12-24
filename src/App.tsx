@@ -16,7 +16,9 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
+import { useAccounts } from "./context/AccountContext";
 
 // Each page is its own chunk, loaded when it is first opened.
 const DashboardPage = lazy(() =>
@@ -88,6 +90,7 @@ const NAV_ITEMS = [
 
 function App() {
   const location = useLocation();
+  const { isLoading } = useAccounts();
   const [addTransactionOpen, setAddTransactionOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [period, setPeriod] = useState<Period>({ granularity: "months", anchor: dayjs() });
@@ -144,18 +147,25 @@ function App() {
         </Layout.Header>
         <Layout.Content style={{ margin: "16px 24px" }}>
           <Suspense fallback={<Spin className="page-loading" />}>
-            <Routes>
-              <Route path="/" element={<DashboardPage period={period} />} />
-              <Route path="/accounts" element={<AccountsPage />} />
-              <Route path="/transactions" element={<TransactionsPage period={period} />} />
-              <Route path="/installments" element={<InstallmentsPage />} />
-              <Route path="/import-invoice" element={<ImportInvoicePage />} />
-              <Route path="/categories" element={<CategoriesPage />} />
-              <Route path="/recurring" element={<RecurringPage />} />
-              <Route path="/goals" element={<GoalsPage />} />
-              <Route path="/future" element={<FuturePage />} />
-              <Route path="/trips" element={<TripsPage />} />
-            </Routes>
+            <ErrorBoundary key={location.pathname}>
+              {/* Every page starts from the accounts: without them it would flash "create one". */}
+              {isLoading ? (
+                <Spin className="page-loading" />
+              ) : (
+                <Routes>
+                  <Route path="/" element={<DashboardPage period={period} />} />
+                  <Route path="/accounts" element={<AccountsPage />} />
+                  <Route path="/transactions" element={<TransactionsPage period={period} />} />
+                  <Route path="/installments" element={<InstallmentsPage />} />
+                  <Route path="/import-invoice" element={<ImportInvoicePage />} />
+                  <Route path="/categories" element={<CategoriesPage />} />
+                  <Route path="/recurring" element={<RecurringPage />} />
+                  <Route path="/goals" element={<GoalsPage />} />
+                  <Route path="/future" element={<FuturePage />} />
+                  <Route path="/trips" element={<TripsPage />} />
+                </Routes>
+              )}
+            </ErrorBoundary>
           </Suspense>
         </Layout.Content>
       </Layout>

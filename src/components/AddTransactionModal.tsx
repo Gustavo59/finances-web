@@ -78,20 +78,25 @@ export function AddTransactionModal({
   const [again, setAgain] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
+  // Mounted on every page: one of these failing leaves a field empty, it doesn't take the page down.
   const categoriesQuery = useQuery({
     queryKey: ["categories"],
     queryFn: categoriesApi.list,
+    throwOnError: false,
   });
   const subcategoriesQuery = useQuery({
     queryKey: ["subcategories"],
     queryFn: () => subcategoriesApi.list(),
+    throwOnError: false,
   });
-  const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list });
+  const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: goalsApi.list, throwOnError: false });
   const limitsQuery = useQuery({
     queryKey: ["limits"],
     queryFn: limitsApi.list,
+    throwOnError: false,
   });
-  const trips = useQuery({ queryKey: ["trips"], queryFn: tripsApi.list }).data ?? [];
+  const trips =
+    useQuery({ queryKey: ["trips"], queryFn: tripsApi.list, throwOnError: false }).data ?? [];
 
   const accountId: string | undefined = Form.useWatch("account_id", form);
   const categoryId = Form.useWatch("category_id", form);

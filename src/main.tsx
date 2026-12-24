@@ -7,6 +7,7 @@ import ptBR from "antd/locale/pt_BR";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 import App from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AccountProvider } from "./context/AccountContext";
 import { queryClient } from "./queryClient";
 import "./index.css";
@@ -15,6 +16,15 @@ import "./index.css";
 // dayjs.format() calls elsewhere (e.g. PeriodSelector's month/year labels)
 // need dayjs's own locale set globally too, or they render in English.
 dayjs.locale("pt-br");
+
+// A tab opened before a deploy asks for chunks that no longer exist: reload to
+// get the new ones, once (a second failure right after shows the ErrorBoundary).
+window.addEventListener("vite:preloadError", () => {
+  const last = Number(sessionStorage.getItem("chunk-reload") ?? 0);
+  if (Date.now() - last < 10_000) return;
+  sessionStorage.setItem("chunk-reload", String(Date.now()));
+  window.location.reload();
+});
 
 // One calm look for every page: neutral surfaces, rounder cards, a dark
 // sidebar whose selected item is a subtle highlight (not a blue block); blue
@@ -44,11 +54,13 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ConfigProvider locale={ptBR} theme={theme}>
-        <AccountProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </AccountProvider>
+        <ErrorBoundary>
+          <AccountProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </AccountProvider>
+        </ErrorBoundary>
       </ConfigProvider>
     </QueryClientProvider>
   </StrictMode>,

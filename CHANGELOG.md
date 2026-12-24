@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Deleting an account, a goal, a limit or a trip refreshes every list that showed it, not only its own.
+- When the API doesn't answer, the page says so, with a button to try again, instead of "Crie uma conta para começar" or R$ 0,00.
+- A save or delete that fails says why; most of them failed silently.
+- The app keeps working without internet: the API is on this computer, but the lists came up empty.
+- Opening the app no longer flashes "Crie uma conta para começar" while the accounts load.
 
 ## [0.23.1] - 2026-12-24
 

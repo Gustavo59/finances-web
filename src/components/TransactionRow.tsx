@@ -118,6 +118,7 @@ export const TransactionRow = memo(function TransactionRow({
           ) : category && transaction.note ? (
             <Tag bordered={false}>{categoryLabel}</Tag>
           ) : null}
+          {transaction.refund && <Tag bordered={false}>Estorno</Tag>}
           {transaction.installment_number && (
             <Tag bordered={false}>{transaction.installment_number}ª parcela</Tag>
           )}

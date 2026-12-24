@@ -42,8 +42,15 @@ import type {
   TransactionInput,
 } from "../api/types";
 
+/** What the form asks: a refund is an income marked as money back. */
+type Kind = TransactionDirection | "refund";
+
 /** The notes used before that match what is typed: those starting with it first, then the newest. */
-function suggestNotes(past: PastNote[], direction: string | undefined, typed: string): PastNote[] {
+function suggestNotes(
+  past: PastNote[],
+  direction: TransactionDirection,
+  typed: string,
+): PastNote[] {
   const text = normalize(typed.trim());
   if (!text) return [];
   const found = past.filter((p) => p.direction === direction && matchesSearch(p.note, text));
@@ -57,6 +64,9 @@ function suggestNotes(past: PastNote[], direction: string | undefined, typed: st
  *
  * The note suggests the ones used before; choosing one brings its category,
  * subcategory and limit of the last time, except where one was picked by hand.
+ *
+ * "Estorno" (money back from a purchase) is saved as an income with `refund`:
+ * it is filed like the purchase, limit included, and takes from its spending.
  *
  * Laid out in two columns so it fits without scrolling: type and
  * "Parcelado", amount and date, account and category, limit and note.
@@ -124,8 +134,10 @@ export function AddTransactionModal({
   const accountId: string | undefined = Form.useWatch("account_id", form);
   const categoryId = Form.useWatch("category_id", form);
   // A purchase being edited has neither switch on screen: it is always an expense in installments.
-  const pickedDirection: TransactionDirection | undefined = Form.useWatch("direction", form);
+  const pickedDirection: Kind | undefined = Form.useWatch("direction", form);
   const direction = purchase ? "expense" : pickedDirection;
+  // A refund takes from the spending: filed like the purchase it undoes.
+  const spending = direction !== "income";
   const pickedInstallment: boolean = Form.useWatch("installment", form) ?? false;
   const installment = Boolean(purchase) || pickedInstallment;
   const amount: number | null | undefined = Form.useWatch("amount", form);
@@ -142,14 +154,14 @@ export function AddTransactionModal({
   const trip = trips.find((t) => t.id === tripId);
 
   const note: string = Form.useWatch("note", form) ?? "";
-  const suggestions = suggestNotes(pastNotes, direction, note);
+  const suggestions = suggestNotes(pastNotes, spending ? "expense" : "income", note);
   const fillFrom = (past: PastNote) => {
     if (!picked.current.category && past.category_id) {
       form.setFieldValue("category_id", past.category_id);
       form.setFieldValue("subcategory_id", past.subcategory_id ?? undefined);
     }
     // A limit is of one account: another account's says nothing about this one.
-    if (!picked.current.limit && past.account_id === accountId && direction === "expense") {
+    if (!picked.current.limit && past.account_id === accountId && spending) {
       form.setFieldValue("limit_id", past.limit_id ?? undefined);
     }
   };
@@ -220,7 +232,7 @@ export function AddTransactionModal({
       setMoreOpen(Boolean(purchase.trip_id || purchase.subcategory_id || purchase.goal_id));
     } else if (transaction) {
       form.setFieldsValue({
-        direction: transaction.direction,
+        direction: transaction.refund ? "refund" : transaction.direction,
         amount: Number(transaction.amount),
         account_id: transaction.account_id,
         date: dayjs(transaction.date),
@@ -260,8 +272,8 @@ export function AddTransactionModal({
     const first = editing ? undefined : limitsOf(id)[0]?.id;
     const left = limitOf.current.get(id) ?? { id: first, picked: editing };
     picked.current.limit = left.picked;
-    const spending = form.getFieldValue("direction") === "expense";
-    form.setFieldValue("limit_id", spending ? left.id : undefined);
+    const counts = form.getFieldValue("direction") !== "income";
+    form.setFieldValue("limit_id", counts ? left.id : undefined);
   };
 
   const accountOptions = [
@@ -328,8 +340,7 @@ export function AddTransactionModal({
             const back = source?.account_id === changed.account_id;
             form.setFieldValue("goal_id", (back && source?.goal_id) || undefined);
             const left = { id: form.getFieldValue("limit_id"), picked: picked.current.limit };
-            if (lastAccount.current && direction === "expense")
-              limitOf.current.set(lastAccount.current, left);
+            if (lastAccount.current && spending) limitOf.current.set(lastAccount.current, left);
             lastAccount.current = changed.account_id;
             restoreLimit(changed.account_id);
             if (back && transaction) form.setFieldValue("currency", transaction.currency);
@@ -345,13 +356,14 @@ export function AddTransactionModal({
             form.setFieldValue("trip_id", inside?.id);
           }
           if ("direction" in changed && accountId) {
-            if (changed.direction === "expense") restoreLimit(accountId);
-            else {
+            if (changed.direction !== "expense") form.setFieldValue("installment", false);
+            if (changed.direction !== "income") {
+              if (!spending) restoreLimit(accountId);
+            } else {
               limitOf.current.set(accountId, {
                 id: form.getFieldValue("limit_id"),
                 picked: picked.current.limit,
               });
-              form.setFieldValue("installment", false);
               form.setFieldValue("limit_id", undefined);
             }
           }
@@ -381,6 +393,8 @@ export function AddTransactionModal({
           saveMutation.mutate(
             {
               ...rest,
+              direction: values.direction === "expense" ? "expense" : "income",
+              refund: values.direction === "refund",
               date: values.date.format("YYYY-MM-DD"),
               amount: String(values.amount),
               // An emptied field is sent as null: left out, the API would keep the old value.
@@ -399,11 +413,12 @@ export function AddTransactionModal({
           <Row gutter={16} align="middle" style={{ marginBottom: 16 }}>
             <Col flex="auto">
               <Form.Item name="direction" noStyle>
-                <Segmented<TransactionDirection>
+                <Segmented<Kind>
                   block
                   options={[
                     { label: "Gasto", value: "expense" },
                     { label: "Receita", value: "income" },
+                    { label: "Estorno", value: "refund" },
                   ]}
                 />
               </Form.Item>
@@ -419,6 +434,12 @@ export function AddTransactionModal({
               </Col>
             )}
           </Row>
+        )}
+
+        {direction === "refund" && (
+          <div className="muted" style={{ marginTop: -6, marginBottom: 12, fontSize: 13 }}>
+            Dinheiro de volta de uma compra: diminui o gasto da categoria e do limite escolhidos.
+          </div>
         )}
 
         <Row gutter={16}>
@@ -506,7 +527,7 @@ export function AddTransactionModal({
         </Row>
 
         <Row gutter={16}>
-          {direction === "expense" && accountLimits.length > 0 && (
+          {spending && accountLimits.length > 0 && (
             <Col span={12}>
               <Form.Item
                 name="limit_id"
@@ -521,7 +542,7 @@ export function AddTransactionModal({
               </Form.Item>
             </Col>
           )}
-          <Col span={direction === "expense" && accountLimits.length > 0 ? 12 : 24}>
+          <Col span={spending && accountLimits.length > 0 ? 12 : 24}>
             <Form.Item
               name="note"
               label={installment ? "Descrição" : "Nota"}

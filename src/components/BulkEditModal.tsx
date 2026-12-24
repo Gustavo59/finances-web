@@ -16,6 +16,9 @@ interface BulkValues {
   trip_id?: string;
 }
 
+/** A limit counts spending, and the refunds that take from it. */
+const isSpending = (t: Transaction) => t.direction === "expense" || t.refund;
+
 /** What to send for one row: only what changes in it. A limit is of one
  * account and only of spending, so the other rows keep theirs. */
 function patchFor(
@@ -29,7 +32,7 @@ function patchFor(
     patch.category_id = picked(values.category_id);
   if (values.trip_id && picked(values.trip_id) !== t.trip_id)
     patch.trip_id = picked(values.trip_id);
-  const fits = !limitAccount || (t.account_id === limitAccount && t.direction === "expense");
+  const fits = !limitAccount || (t.account_id === limitAccount && isSpending(t));
   if (values.limit_id && fits && picked(values.limit_id) !== t.limit_id)
     patch.limit_id = picked(values.limit_id);
   return patch;
@@ -56,9 +59,7 @@ export function BulkEditModal({
 
   const limitAccount = limits.find((l) => l.id === values.limit_id)?.account_id;
   const usable = limits.filter((l) => transactions.some((t) => t.account_id === l.account_id));
-  const fitting = transactions.filter(
-    (t) => t.account_id === limitAccount && t.direction === "expense",
-  ).length;
+  const fitting = transactions.filter((t) => t.account_id === limitAccount && isSpending(t)).length;
   const patches = transactions
     .map((t) => ({ id: t.id, patch: patchFor(t, values, limitAccount) }))
     .filter(({ patch }) => Object.keys(patch).length > 0);

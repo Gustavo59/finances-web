@@ -45,6 +45,8 @@ export interface Transaction {
   category_id: string | null;
   subcategory_id: string | null;
   direction: TransactionDirection;
+  /** Money back from a purchase: an income that takes from the spending (category, limit, cash flow). */
+  refund: boolean;
   amount: string;
   date: string;
   note: string | null;
@@ -75,6 +77,7 @@ export interface TransactionInput {
   trip_id?: string | null;
   currency?: string;
   direction: TransactionDirection;
+  refund?: boolean;
   amount: string;
   date: string;
   note?: string | null;

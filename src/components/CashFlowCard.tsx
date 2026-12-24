@@ -33,9 +33,11 @@ export function CashFlowCard({
 
   const income = Number(data?.income ?? 0);
   const expense = Number(data?.expense ?? 0);
-  const total = income + expense;
+  // Below zero when more was refunded than spent: an empty bar.
+  const spent = Math.max(expense, 0);
+  const total = income + spent;
   const incomePercent = total > 0 ? Math.round((income / total) * 100) : 0;
-  const expensePercent = total > 0 ? Math.round((expense / total) * 100) : 0;
+  const expensePercent = total > 0 ? Math.round((spent / total) * 100) : 0;
 
   return (
     <Card title="Fluxo de caixa" size="small" className="fill-card" style={style}>

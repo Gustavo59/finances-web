@@ -242,7 +242,9 @@ export function TransactionsPage({ period }: { period: Period }) {
         categoryFilters.some((token) => matchesCategoryFilter(t, token, sentToWallet)),
       );
     }
-    if (direction !== "all") items = items.filter((t) => t.direction === direction);
+    // A refund goes with the spending it takes from.
+    if (direction !== "all")
+      items = items.filter((t) => (t.refund ? "expense" : t.direction) === direction);
     if (minAmount != null) items = items.filter((t) => Number(t.amount) >= minAmount);
     if (maxAmount != null) items = items.filter((t) => Number(t.amount) <= maxAmount);
 
@@ -373,7 +375,13 @@ export function TransactionsPage({ period }: { period: Period }) {
       ],
       filteredTransactions.map((t) => [
         dayjs(t.date).format("DD/MM/YYYY"),
-        t.transfer_id ? "Transferência" : t.direction === "income" ? "Receita" : "Gasto",
+        t.transfer_id
+          ? "Transferência"
+          : t.refund
+            ? "Estorno"
+            : t.direction === "income"
+              ? "Receita"
+              : "Gasto",
         t.note ?? "",
         categoryById.get(t.category_id ?? "")?.name ?? "",
         subcategoryById.get(t.subcategory_id ?? "")?.name ?? "",

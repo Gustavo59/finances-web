@@ -53,10 +53,12 @@ export function PeriodSelector({
     <Space>
       <Button
         icon={<LeftOutlined />}
+        aria-label="Período anterior"
         onClick={() => onChange({ ...period, anchor: period.anchor.subtract(1, unit) })}
       />
       <DatePicker
         className="period-selector-trigger"
+        aria-label="Período"
         picker={PICKER[period.granularity]}
         value={period.anchor}
         onChange={(date: Dayjs | null) => date && onChange({ ...period, anchor: date })}
@@ -83,6 +85,7 @@ export function PeriodSelector({
       />
       <Button
         icon={<RightOutlined />}
+        aria-label="Próximo período"
         onClick={() => onChange({ ...period, anchor: period.anchor.add(1, unit) })}
       />
     </Space>

@@ -307,6 +307,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           mode="multiple"
           allowClear
           placeholder="Contas"
+          aria-label="Contas"
           style={{ minWidth: 180 }}
           maxTagCount="responsive"
           optionFilterProp="label"
@@ -318,6 +319,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           mode="multiple"
           allowClear
           placeholder="Categorias"
+          aria-label="Categorias"
           style={{ minWidth: 180 }}
           maxTagCount="responsive"
           optionFilterProp="label"
@@ -350,7 +352,13 @@ export function TransactionsPage({ period }: { period: Period }) {
           onChange={setMaxAmount}
           style={{ width: 140 }}
         />
-        <Select value={sortBy} onChange={setSortBy} style={{ width: 200 }} options={SORT_OPTIONS} />
+        <Select
+          aria-label="Ordenar por"
+          value={sortBy}
+          onChange={setSortBy}
+          style={{ width: 200 }}
+          options={SORT_OPTIONS}
+        />
         <Button onClick={resetFilters} disabled={!hasActiveFilters}>
           Limpar filtros
         </Button>

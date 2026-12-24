@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files are served compressed and cached by the browser, so opening the app again downloads almost nothing.
 - Going back and forth between pages reuses what was loaded in the last 30 seconds instead of asking for all of it again.
 - Transações answers at once when ticking a row or typing in the search with a whole year on screen.
+- Rows that open something (transactions, bills, goals, trips, the dashboard's accounts) can be reached and opened with the keyboard, and icon-only buttons and filters have names for screen readers.
 
 ### Fixed
 

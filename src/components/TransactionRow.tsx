@@ -66,6 +66,11 @@ export const TransactionRow = memo(function TransactionRow({
         transaction.direction === "expense" ? transfer.to_account_id : transfer.from_account_id,
       )
     : undefined;
+  const title =
+    transaction.note ||
+    (transaction.transfer_id
+      ? `Transferência ${transaction.direction === "expense" ? "para" : "de"} ${otherAccount?.name ?? "outra conta"}`
+      : (categoryLabel ?? "Sem categoria"));
   return (
     <div
       className="list-row"
@@ -75,6 +80,7 @@ export const TransactionRow = memo(function TransactionRow({
       <Checkbox
         checked={selected}
         disabled={!editable}
+        aria-label={`Selecionar ${title}`}
         onClick={(e) => e.stopPropagation()}
         onChange={() => onToggle(transaction.id)}
       />
@@ -91,10 +97,13 @@ export const TransactionRow = memo(function TransactionRow({
             whiteSpace: "nowrap",
           }}
         >
-          {transaction.note ||
-            (transaction.transfer_id
-              ? `Transferência ${transaction.direction === "expense" ? "para" : "de"} ${otherAccount?.name ?? "outra conta"}`
-              : (categoryLabel ?? "Sem categoria"))}
+          {editable || transfer ? (
+            <button type="button" className="text-button">
+              {title}
+            </button>
+          ) : (
+            title
+          )}
         </div>
         <div
           style={{
@@ -169,6 +178,7 @@ export const TransactionRow = memo(function TransactionRow({
             type="text"
             size="small"
             icon={<DeleteOutlined />}
+            aria-label={`Excluir ${title}`}
             onClick={(e) => e.stopPropagation()}
           />
         </Popconfirm>

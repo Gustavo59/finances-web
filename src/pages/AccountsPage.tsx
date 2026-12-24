@@ -423,7 +423,13 @@ export function AccountsPage() {
                     title="Remover essa mudança de verba?"
                     onConfirm={() => removeAllocationMutation.mutate(a.id)}
                   >
-                    <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+                    <Button
+                      size="small"
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label="Remover mudança de verba"
+                    />
                   </Popconfirm>
                 </Row>
               ))}

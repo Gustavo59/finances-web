@@ -53,6 +53,7 @@ export function InstallmentsPage() {
         actions={
           <Select
             value={accountFilter}
+            aria-label="Conta"
             onChange={setAccountFilter}
             style={{ minWidth: 180 }}
             options={[

@@ -183,7 +183,10 @@ export function GoalsPage() {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <Row justify="space-between">
                           <span style={{ fontWeight: 600 }}>
-                            {goal.name} <Tag>{Number(goal.share_percent)}%</Tag>
+                            <button type="button" className="text-button">
+                              {goal.name}
+                            </button>{" "}
+                            <Tag>{Number(goal.share_percent)}%</Tag>
                           </span>
                           {p && (
                             <span>

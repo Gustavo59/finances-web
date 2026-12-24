@@ -97,7 +97,11 @@ export function TripsPage() {
                 onClick={() => setSelected(t.id)}
               >
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 500 }}>{t.name}</div>
+                  <div style={{ fontWeight: 500 }}>
+                    <button type="button" className="text-button">
+                      {t.name}
+                    </button>
+                  </div>
                   <div className="muted" style={{ fontSize: 12 }}>
                     {dayjs(t.start_date).format("DD/MM/YYYY")} a{" "}
                     {dayjs(t.end_date).format("DD/MM/YYYY")}

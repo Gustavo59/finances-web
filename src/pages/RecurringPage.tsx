@@ -158,7 +158,11 @@ export function RecurringPage() {
     return (
       <div key={r.id} className="list-row" style={{ cursor: "pointer" }} onClick={() => open(r)}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 500 }}>{r.description}</div>
+          <div style={{ fontWeight: 500 }}>
+            <button type="button" className="text-button">
+              {r.description}
+            </button>
+          </div>
           <Space size={4} wrap style={{ marginTop: 2 }}>
             {account && <Tag bordered={false}>{account.name}</Tag>}
             {category && (

@@ -57,7 +57,9 @@ export function IconPicker({
         </div>
       }
     >
-      <Button style={{ fontSize: 18, width: 48 }}>{value || "＋"}</Button>
+      <Button style={{ fontSize: 18, width: 48 }} aria-label="Escolher ícone">
+        {value || "＋"}
+      </Button>
     </Popover>
   );
 }

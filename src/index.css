@@ -243,6 +243,20 @@ body {
   color: #94a3b8;
 }
 
+/* The keyboard's way into something clickable (a row, a link that isn't one):
+   a real button that looks like the text it holds. In a row it needs no
+   onClick of its own, the click reaches the row's. */
+.text-button {
+  all: unset;
+  cursor: inherit;
+}
+
+.text-button:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .mini-row {
   display: flex;
   align-items: center;

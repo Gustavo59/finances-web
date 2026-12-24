@@ -158,9 +158,15 @@ export function DashboardPage({ period }: { period: Period }) {
               )}
             </div>
             {scopeAccount ? (
-              <a className="summary-card__hint summary-card__link" onClick={() => setScope(null)}>
-                ← ver todas
-              </a>
+              <div className="summary-card__hint">
+                <button
+                  type="button"
+                  className="text-button summary-card__link"
+                  onClick={() => setScope(null)}
+                >
+                  ← ver todas
+                </button>
+              </div>
             ) : (
               <div className="summary-card__hint">clique numa verba para filtrar</div>
             )}
@@ -216,7 +222,13 @@ export function DashboardPage({ period }: { period: Period }) {
                   <span className="budget-name">
                     <span className="dot" style={{ background: r.account.color }} />
                     {r.account.icon && <span>{r.account.icon}</span>}
-                    {r.account.name}
+                    <button
+                      type="button"
+                      className="text-button"
+                      aria-pressed={r.account.id === scopeId}
+                    >
+                      {r.account.name}
+                    </button>
                   </span>
                 ),
               },

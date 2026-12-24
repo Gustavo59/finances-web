@@ -249,6 +249,7 @@ export function FuturePage() {
               mode="multiple"
               maxTagCount="responsive"
               placeholder="Verbas"
+              aria-label="Verbas mostradas"
               value={shown.map((a) => a.id)}
               onChange={(ids: string[]) =>
                 setHidden(accounts.filter((a) => !ids.includes(a.id)).map((a) => a.id))
@@ -353,7 +354,12 @@ export function FuturePage() {
                     <Tooltip
                       title={`Confirmar o de ${dayjs(item.next_date).format("DD/MM/YYYY")} (vira transação)`}
                     >
-                      <Button type="text" size="small" icon={<CheckOutlined />} />
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<CheckOutlined />}
+                        aria-label={`Confirmar ${item.description}`}
+                      />
                     </Tooltip>
                   </Popconfirm>
                 )}
@@ -364,7 +370,13 @@ export function FuturePage() {
                   title="Excluir planejado?"
                   onConfirm={() => removeMutation.mutate(item.id)}
                 >
-                  <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+                  <Button
+                    type="text"
+                    size="small"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label={`Excluir ${item.description}`}
+                  />
                 </Popconfirm>
               </Space>
             </div>

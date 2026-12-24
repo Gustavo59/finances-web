@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-24
+
 ### Added
 
 - "Estorno", beside Gasto and Receita: money back from a purchase. It takes from what the chosen category and limit show as spent, and from "Gastos" in the cash flow, instead of counting as income. The note suggests the purchases, so the category and limit come along. An income already saved can be turned into one by editing it.

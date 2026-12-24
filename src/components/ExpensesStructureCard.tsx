@@ -1,7 +1,7 @@
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton } from "antd";
-import { Pie } from "@ant-design/plots";
+import { Pie } from "./charts";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
 
@@ -47,20 +47,22 @@ export function ExpensesStructureCard({
         />
       ) : (
         <div>
-          <div>
-            <Pie
-              data={chartData}
-              angleField="total"
-              colorField="color"
-              scale={{ color: { type: "identity" } }}
-              innerRadius={0.68}
-              height={130}
-              style={{ stroke: "#fff", lineWidth: 2 }}
-              legend={false}
-              tooltip={{
-                items: [{ field: "name" }, { field: "total", valueFormatter: formatMoney }],
-              }}
-            />
+          <div style={{ height: 130 }}>
+            <Suspense fallback={null}>
+              <Pie
+                data={chartData}
+                angleField="total"
+                colorField="color"
+                scale={{ color: { type: "identity" } }}
+                innerRadius={0.68}
+                height={130}
+                style={{ stroke: "#fff", lineWidth: 2 }}
+                legend={false}
+                tooltip={{
+                  items: [{ field: "name" }, { field: "total", valueFormatter: formatMoney }],
+                }}
+              />
+            </Suspense>
           </div>
           <div style={{ marginTop: 8 }}>
             {items.map((item) => (

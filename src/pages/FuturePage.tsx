@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -20,7 +20,7 @@ import {
   Tooltip,
 } from "antd";
 import { CheckOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { Line } from "@ant-design/plots";
+import { Line } from "../components/charts";
 import dayjs, { type Dayjs } from "dayjs";
 import { planningApi } from "../api/planning";
 import type { FutureMonth, PlannedItem, TransactionDirection } from "../api/types";
@@ -295,25 +295,29 @@ export function FuturePage() {
           styles={{ body: { height: 260 } }}
         >
           {months.length > 0 && (
-            <Line
-              data={chartData}
-              xField="month"
-              yField="balance"
-              colorField="account"
-              autoFit
-              scale={{ color: { range: SHADES } }}
-              style={{ lineWidth: 2 }}
-              axis={{
-                y: {
-                  labelFormatter: (v: number) => formatMoneyCompact(v),
-                  grid: true,
-                  gridLineDash: [3, 3],
-                },
-                x: { line: false, tick: false, labelAutoHide: true },
-              }}
-              legend={{ color: { position: "top", layout: { justifyContent: "flex-end" } } }}
-              tooltip={{ items: [{ channel: "y", valueFormatter: (v: number) => formatMoney(v) }] }}
-            />
+            <Suspense fallback={null}>
+              <Line
+                data={chartData}
+                xField="month"
+                yField="balance"
+                colorField="account"
+                autoFit
+                scale={{ color: { range: SHADES } }}
+                style={{ lineWidth: 2 }}
+                axis={{
+                  y: {
+                    labelFormatter: (v: number) => formatMoneyCompact(v),
+                    grid: true,
+                    gridLineDash: [3, 3],
+                  },
+                  x: { line: false, tick: false, labelAutoHide: true },
+                }}
+                legend={{ color: { position: "top", layout: { justifyContent: "flex-end" } } }}
+                tooltip={{
+                  items: [{ channel: "y", valueFormatter: (v: number) => formatMoney(v) }],
+                }}
+              />
+            </Suspense>
           )}
         </Card>
       </div>

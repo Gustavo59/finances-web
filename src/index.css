@@ -60,6 +60,13 @@ body {
   color: #0f172a;
 }
 
+/* A page (or its accounts) still loading. */
+.page-loading {
+  display: block;
+  padding: 64px 0;
+  text-align: center;
+}
+
 /* ── Page header ───────────────────────────────────────────────────────── */
 
 .page-header {

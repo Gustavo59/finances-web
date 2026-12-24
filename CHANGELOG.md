@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Each page loads its own code when opened and the chart library only where there is a chart, so pages without one download less than half of what they did.
+
 ## [0.23.1] - 2026-12-24
 
 ### Security

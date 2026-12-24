@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Button, Layout, Menu } from "antd";
+import { lazy, Suspense, useState } from "react";
+import { Button, Layout, Menu, Spin } from "antd";
 import {
   BankOutlined,
   CreditCardOutlined,
@@ -16,19 +16,42 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
-import { DashboardPage } from "./pages/DashboardPage";
-import { AccountsPage } from "./pages/AccountsPage";
-import { TransactionsPage } from "./pages/TransactionsPage";
-import { InstallmentsPage } from "./pages/InstallmentsPage";
-import { ImportInvoicePage } from "./pages/ImportInvoicePage";
-import { CategoriesPage } from "./pages/CategoriesPage";
-import { RecurringPage } from "./pages/RecurringPage";
-import { GoalsPage } from "./pages/GoalsPage";
-import { FuturePage } from "./pages/FuturePage";
-import { TripsPage } from "./pages/TripsPage";
-import { AddTransactionModal } from "./components/AddTransactionModal";
-import { TransferModal } from "./components/TransferModal";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
+
+// Each page is its own chunk, loaded when it is first opened.
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
+);
+const AccountsPage = lazy(() =>
+  import("./pages/AccountsPage").then((m) => ({ default: m.AccountsPage })),
+);
+const TransactionsPage = lazy(() =>
+  import("./pages/TransactionsPage").then((m) => ({ default: m.TransactionsPage })),
+);
+const InstallmentsPage = lazy(() =>
+  import("./pages/InstallmentsPage").then((m) => ({ default: m.InstallmentsPage })),
+);
+const ImportInvoicePage = lazy(() =>
+  import("./pages/ImportInvoicePage").then((m) => ({ default: m.ImportInvoicePage })),
+);
+const CategoriesPage = lazy(() =>
+  import("./pages/CategoriesPage").then((m) => ({ default: m.CategoriesPage })),
+);
+const RecurringPage = lazy(() =>
+  import("./pages/RecurringPage").then((m) => ({ default: m.RecurringPage })),
+);
+const GoalsPage = lazy(() => import("./pages/GoalsPage").then((m) => ({ default: m.GoalsPage })));
+const FuturePage = lazy(() =>
+  import("./pages/FuturePage").then((m) => ({ default: m.FuturePage })),
+);
+const TripsPage = lazy(() => import("./pages/TripsPage").then((m) => ({ default: m.TripsPage })));
+// Loaded right after the shell, so opening them still finds their lists ready.
+const AddTransactionModal = lazy(() =>
+  import("./components/AddTransactionModal").then((m) => ({ default: m.AddTransactionModal })),
+);
+const TransferModal = lazy(() =>
+  import("./components/TransferModal").then((m) => ({ default: m.TransferModal })),
+);
 
 const NAV_ITEMS = [
   { key: "/", icon: <DashboardOutlined />, label: <Link to="/">Dashboard</Link> },
@@ -120,22 +143,29 @@ function App() {
           </div>
         </Layout.Header>
         <Layout.Content style={{ margin: "16px 24px" }}>
-          <Routes>
-            <Route path="/" element={<DashboardPage period={period} />} />
-            <Route path="/accounts" element={<AccountsPage />} />
-            <Route path="/transactions" element={<TransactionsPage period={period} />} />
-            <Route path="/installments" element={<InstallmentsPage />} />
-            <Route path="/import-invoice" element={<ImportInvoicePage />} />
-            <Route path="/categories" element={<CategoriesPage />} />
-            <Route path="/recurring" element={<RecurringPage />} />
-            <Route path="/goals" element={<GoalsPage />} />
-            <Route path="/future" element={<FuturePage />} />
-            <Route path="/trips" element={<TripsPage />} />
-          </Routes>
+          <Suspense fallback={<Spin className="page-loading" />}>
+            <Routes>
+              <Route path="/" element={<DashboardPage period={period} />} />
+              <Route path="/accounts" element={<AccountsPage />} />
+              <Route path="/transactions" element={<TransactionsPage period={period} />} />
+              <Route path="/installments" element={<InstallmentsPage />} />
+              <Route path="/import-invoice" element={<ImportInvoicePage />} />
+              <Route path="/categories" element={<CategoriesPage />} />
+              <Route path="/recurring" element={<RecurringPage />} />
+              <Route path="/goals" element={<GoalsPage />} />
+              <Route path="/future" element={<FuturePage />} />
+              <Route path="/trips" element={<TripsPage />} />
+            </Routes>
+          </Suspense>
         </Layout.Content>
       </Layout>
-      <AddTransactionModal open={addTransactionOpen} onClose={() => setAddTransactionOpen(false)} />
-      <TransferModal open={transferOpen} onClose={() => setTransferOpen(false)} />
+      <Suspense fallback={null}>
+        <AddTransactionModal
+          open={addTransactionOpen}
+          onClose={() => setAddTransactionOpen(false)}
+        />
+        <TransferModal open={transferOpen} onClose={() => setTransferOpen(false)} />
+      </Suspense>
     </Layout>
   );
 }

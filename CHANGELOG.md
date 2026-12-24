@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Por que está negativo?": clicking a verba's balance (dashboard, Contas) shows what adds up to it, a line per month with its result, the month it turned negative and the largest expenses since. Each opens what it shows.
 - Transações: the selected ones can have their category, limit or trip changed at once, and "Sem categoria (n)" shows only what still has none.
 - Futuro: confirming a planned item asks for the real amount and day (the planned amount, and today when its day is still ahead).
+- "Gastos por categoria": in a month, each category says its average over the 3 months before, up to the same day, and how much more or less this one is.
 - Nova transação: the note suggests the ones used before (accents don't matter); choosing one fills the category, subcategory and limit of the last time, except what was already picked by hand.
 
 ### Changed

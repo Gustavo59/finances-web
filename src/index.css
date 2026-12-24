@@ -367,6 +367,30 @@ body {
   white-space: nowrap;
 }
 
+/* A category and what was spent on it, over its average and the difference. */
+.category-line {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-line__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-line > :nth-child(even) {
+  text-align: right;
+}
+
+.category-line .muted {
+  font-size: 12px;
+}
+
 .icon-bubble {
   width: 30px;
   height: 30px;

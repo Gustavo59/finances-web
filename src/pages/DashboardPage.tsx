@@ -334,7 +334,12 @@ export function DashboardPage({ period }: { period: Period }) {
         ) : (
           <>
             <CashFlowCard accountId={scopeId} dateFrom={periodFrom} dateTo={periodTo} />
-            <ExpensesStructureCard accountId={scopeId} dateFrom={periodFrom} dateTo={periodTo} />
+            <ExpensesStructureCard
+              accountId={scopeId}
+              dateFrom={periodFrom}
+              dateTo={periodTo}
+              compare={period.granularity === "months"}
+            />
           </>
         )}
         <Card title="Compromissos futuros" size="small" className="fill-card">

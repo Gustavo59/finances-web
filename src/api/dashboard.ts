@@ -22,10 +22,17 @@ export const dashboardApi = {
     accountId: string | null,
     dateFrom?: string,
     dateTo?: string,
+    /** Each category beside its average over the 3 months before (whole months only). */
+    compare = false,
   ): Promise<ExpensesByCategory> =>
     (
       await apiClient.get("/dashboard/expenses-by-category", {
-        params: { account_id: accountId ?? undefined, date_from: dateFrom, date_to: dateTo },
+        params: {
+          account_id: accountId ?? undefined,
+          date_from: dateFrom,
+          date_to: dateTo,
+          compare: compare || undefined,
+        },
       })
     ).data,
 };

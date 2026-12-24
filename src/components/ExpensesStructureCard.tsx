@@ -5,12 +5,22 @@ import { Pie } from "./charts";
 import { dashboardApi } from "../api/dashboard";
 import { formatMoney } from "./Money";
 
+/** "R$ 80,00 a mais" than the average. */
+function fromAverage(total: number, average: number): string {
+  const difference = Math.round((total - average) * 100) / 100;
+  if (difference === 0) return "igual";
+  return `${formatMoney(Math.abs(difference))} a ${difference > 0 ? "mais" : "menos"}`;
+}
+
 /** This period's expenses broken down by category ("Gastos por categoria") —
  * a donut chart plus a legend list with amounts, mirroring Wallet's
  * Expenses Structure widget.
  * Each category already carries its own color (set when the category was
  * created), so the chart uses an identity color scale instead of an
  * auto-generated categorical palette.
+ *
+ * With `compare` (a whole month) each category also says its average over
+ * the 3 months before, up to the same day, and how far from it this one is.
  *
  * `style` sets the card's own height — the body scrolls internally rather
  * than growing the card when there are many categories.
@@ -19,22 +29,26 @@ export function ExpensesStructureCard({
   accountId,
   dateFrom,
   dateTo,
+  compare = false,
   style,
 }: {
   /** null: every account (the overview). */
   accountId: string | null;
   dateFrom: string;
   dateTo: string;
+  compare?: boolean;
   style?: CSSProperties;
 }) {
   const { data, isLoading } = useQuery({
-    queryKey: ["dashboard", "expenses-by-category", accountId, dateFrom, dateTo],
-    queryFn: () => dashboardApi.expensesByCategory(accountId, dateFrom, dateTo),
+    queryKey: ["dashboard", "expenses-by-category", accountId, dateFrom, dateTo, compare],
+    queryFn: () => dashboardApi.expensesByCategory(accountId, dateFrom, dateTo, compare),
   });
 
   const items = data?.items ?? [];
   // Each category's own color (picked so related kinds share a hue family).
-  const chartData = items.map((item) => ({ ...item, total: Number(item.total) }));
+  const spent = items.filter((item) => Number(item.total) > 0);
+  const months = data?.compared_months ?? 0;
+  const chartData = spent.map((item) => ({ ...item, total: Number(item.total) }));
 
   return (
     <Card title="Gastos por categoria" size="small" className="fill-card" style={style}>
@@ -64,6 +78,12 @@ export function ExpensesStructureCard({
               />
             </Suspense>
           </div>
+          {months > 0 && (
+            <div className="muted" style={{ fontSize: 12, textAlign: "center", marginTop: 8 }}>
+              Ao lado da média {months === 1 ? "do mês anterior" : `dos ${months} meses anteriores`}
+              {data?.compared_to_day != null && `, até o dia ${data.compared_to_day}`}
+            </div>
+          )}
           <div style={{ marginTop: 8 }}>
             {items.map((item) => (
               <div
@@ -79,11 +99,17 @@ export function ExpensesStructureCard({
                     flexShrink: 0,
                   }}
                 />
-                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {item.name}
-                </span>
-                <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                  {formatMoney(item.total)}
+                <span className="category-line">
+                  <span className="category-line__name">{item.name}</span>
+                  <span style={{ fontWeight: 600 }}>{formatMoney(item.total)}</span>
+                  {item.average !== null && (
+                    <>
+                      <span className="muted">média {formatMoney(item.average)}</span>
+                      <span className="muted">
+                        {fromAverage(Number(item.total), Number(item.average))}
+                      </span>
+                    </>
+                  )}
                 </span>
               </div>
             ))}

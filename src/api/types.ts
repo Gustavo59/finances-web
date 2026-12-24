@@ -135,11 +135,16 @@ export interface CategoryExpense {
   name: string;
   color: string;
   total: string;
+  /** Comparing: the average of the months before, up to the same day. */
+  average: string | null;
 }
 
 export interface ExpensesByCategory {
   account_id: string;
   items: CategoryExpense[];
+  /** Comparing: how many months the averages cover (0: no history) and the day they stop at (null: whole months). */
+  compared_months: number;
+  compared_to_day: number | null;
 }
 
 export interface ParsedTransaction {

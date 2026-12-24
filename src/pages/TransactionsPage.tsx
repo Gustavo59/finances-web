@@ -16,6 +16,8 @@ import {
   Typography,
   message,
 } from "antd";
+import { DownloadOutlined } from "@ant-design/icons";
+import { downloadCsv } from "../utils/csv";
 import { capitalize } from "../utils/text";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
@@ -287,6 +289,40 @@ export function TransactionsPage({ period }: { period: Period }) {
     />
   );
 
+  /** What is on screen, one line per transaction: spending is negative. */
+  const exportCsv = () =>
+    downloadCsv(
+      `transacoes-${dateFrom}-a-${dateTo}.csv`,
+      [
+        "Data",
+        "Tipo",
+        "Nota",
+        "Categoria",
+        "Subcategoria",
+        "Conta",
+        "Valor",
+        "Moeda",
+        "Parcela",
+        "Limite",
+        "Viagem",
+        "Meta",
+      ],
+      filteredTransactions.map((t) => [
+        dayjs(t.date).format("DD/MM/YYYY"),
+        t.transfer_id ? "Transferência" : t.direction === "income" ? "Receita" : "Gasto",
+        t.note ?? "",
+        categoryById.get(t.category_id ?? "")?.name ?? "",
+        subcategoryById.get(t.subcategory_id ?? "")?.name ?? "",
+        accountById.get(t.account_id)?.name ?? "",
+        `${t.direction === "expense" ? "-" : ""}${t.amount.replace(".", ",")}`,
+        t.currency,
+        t.installment_number ? String(t.installment_number) : "",
+        limitById.get(t.limit_id ?? "")?.name ?? "",
+        tripById.get(t.trip_id ?? "")?.name ?? "",
+        goalById.get(t.goal_id ?? "")?.name ?? "",
+      ]),
+    );
+
   if (accounts.length === 0) {
     return (
       <div>
@@ -301,6 +337,16 @@ export function TransactionsPage({ period }: { period: Period }) {
       <PageHeader
         title="Transações"
         subtitle="Tudo o que entrou e saiu no período escolhido lá em cima."
+        actions={
+          <Button
+            icon={<DownloadOutlined />}
+            onClick={exportCsv}
+            disabled={filteredTransactions.length === 0}
+            title="Baixa a lista abaixo, com os filtros que estiverem ligados"
+          >
+            Exportar CSV
+          </Button>
+        }
       />
 
       <Space wrap className="filter-bar">

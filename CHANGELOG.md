@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Transações: "Exportar CSV" downloads the list on screen, with its filters, ready for Excel.
+
 ## [0.24.0] - 2026-12-24
 
 ### Changed

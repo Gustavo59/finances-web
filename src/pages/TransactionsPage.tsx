@@ -18,10 +18,11 @@ import {
 } from "antd";
 import { CloseOutlined, DownloadOutlined } from "@ant-design/icons";
 import { downloadCsv } from "../utils/csv";
-import { capitalize } from "../utils/text";
+import { capitalize, matchesSearch } from "../utils/text";
+import { undoMessage } from "../utils/undo";
 import dayjs from "dayjs";
 import { useLocation } from "react-router-dom";
-import type { TransactionsLink } from "../utils/links";
+import { SEARCH_ID, type TransactionsLink } from "../utils/links";
 import { transactionsApi } from "../api/transactions";
 import { transfersApi } from "../api/transfers";
 import { goalsApi } from "../api/goals";
@@ -30,13 +31,12 @@ import { tripsApi } from "../api/trips";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
-import { AddTransactionModal } from "../components/AddTransactionModal";
 import { BulkEditModal } from "../components/BulkEditModal";
 import { TransactionRow } from "../components/TransactionRow";
-import { TransferModal } from "../components/TransferModal";
+import { TransactionEditor } from "../components/TransactionEditor";
 import { Money } from "../components/Money";
-import { type Period, getPeriodRange } from "../components/PeriodSelector";
-import type { Transaction, TransactionDirection, Transfer } from "../api/types";
+import { type Period, formatPeriodLabel, getPeriodRange } from "../components/PeriodSelector";
+import type { Transaction, TransactionDirection } from "../api/types";
 
 /** A category filter option is either "the whole category" (`cat:<id>`) or
  * one specific subcategory (`sub:<id>`). Since a transaction's category_id
@@ -63,6 +63,9 @@ function matchesCategoryFilter(
 
 const isUncategorized = (t: Transaction) => !t.category_id && !t.transfer_id;
 
+/** A search that finds up to this many offers to look in every period. */
+const FEW = 5;
+
 type SortOption = "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
@@ -81,8 +84,7 @@ function signedAmount(transaction: Transaction): number {
 
 /** Transactions grouped by date, mirroring Wallet's Records page: a
  * sticky-ish day header with that day's net total, then each transaction
- * as a row you can click to edit (installment transactions excluded —
- * same rule as delete). Only grouped when sorting by date; an
+ * as a row you can click to edit (an installment opens its whole purchase). Only grouped when sorting by date; an
  * amount-based sort renders a flat list since day grouping wouldn't
  * reflect the sort order.
  */
@@ -102,8 +104,7 @@ export function TransactionsPage({ period }: { period: Period }) {
   const [sortBy, setSortBy] = useState<SortOption>("date_desc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
-  const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null);
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const { data: transfers = [] } = useQuery({
     queryKey: ["transfers"],
     queryFn: transfersApi.list,
@@ -120,9 +121,13 @@ export function TransactionsPage({ period }: { period: Period }) {
   const dateFrom = from.format("YYYY-MM-DD");
   const dateTo = to.format("YYYY-MM-DD");
 
+  // "Buscar em todo o período": for this search, until it is emptied or the period changes.
+  const [wideFor, setWideFor] = useState<string | null>(null);
+  const wide = wideFor === `${dateFrom} ${dateTo}` && search.trim() !== "";
+
   const transactionsQuery = useQuery({
-    queryKey: ["transactions", dateFrom, dateTo],
-    queryFn: () => transactionsApi.list({ date_from: dateFrom, date_to: dateTo }),
+    queryKey: wide ? ["transactions", "all"] : ["transactions", dateFrom, dateTo],
+    queryFn: () => transactionsApi.list(wide ? {} : { date_from: dateFrom, date_to: dateTo }),
     enabled: accounts.length > 0,
   });
 
@@ -132,30 +137,44 @@ export function TransactionsPage({ period }: { period: Period }) {
     queryFn: () => subcategoriesApi.list(),
   });
 
-  const bulkRemoveMutation = useMutation({
-    // Each on its own: one that fails doesn't hide what happened to the others.
-    mutationFn: async (ids: string[]) => {
-      const results = await Promise.allSettled(ids.map((id) => transactionsApi.remove(id)));
-      const failed = results.filter((r) => r.status === "rejected").length;
-      if (failed > 0) throw new Error(`${failed} de ${ids.length}`);
-    },
-    onSuccess: () => {
-      setSelectedIds(new Set());
-    },
-    onError: () => {
-      setSelectedIds(new Set());
-      message.error("Não foi possível excluir uma ou mais transações selecionadas.");
-    },
+  const restoreMutation = useMutation({
+    // The same rows: the API takes back their ids and when each was saved.
+    mutationFn: (rows: Transaction[]) =>
+      Promise.all(
+        rows.map(
+          ({
+            installment_purchase_id: _p,
+            installment_number: _n,
+            transfer_id: _t,
+            ...transaction
+          }) => transactionsApi.create(transaction),
+        ),
+      ),
   });
-
   const removeMutation = useMutation({
-    mutationFn: transactionsApi.remove,
-    onError: () => {
-      message.error(
-        "Não foi possível excluir — esta transação pode pertencer a uma compra parcelada.",
-      );
+    // Each on its own: one that fails doesn't hide what happened to the others.
+    mutationFn: async (rows: Transaction[]) => {
+      const results = await Promise.allSettled(rows.map((t) => transactionsApi.remove(t.id)));
+      return rows.filter((_, i) => results[i].status === "fulfilled");
+    },
+    onSuccess: (gone, rows) => {
+      if (gone.length > 0)
+        undoMessage(gone.length === 1 ? "Excluída" : `${gone.length} excluídas`, () =>
+          restoreMutation.mutate(gone),
+        );
+      if (gone.length < rows.length)
+        message.error(
+          rows.length === 1
+            ? "Não foi possível excluir."
+            : `Não foi possível excluir ${rows.length - gone.length} de ${rows.length}.`,
+        );
     },
   });
+  const removeOne = useCallback(
+    (transaction: Transaction) => removeMutation.mutate([transaction]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mutate keeps its identity, the mutation doesn't
+    [removeMutation.mutate],
+  );
 
   const accountById = useMemo(() => new Map(allAccounts.map((a) => [a.id, a])), [allAccounts]);
   const categoryById = useMemo(
@@ -204,19 +223,18 @@ export function TransactionsPage({ period }: { period: Period }) {
 
   const filteredTransactions = useMemo(() => {
     let items = transactionsQuery.data ?? [];
-    const query = search.trim().toLowerCase();
-    if (query) {
-      items = items.filter((t) => {
-        const category = t.category_id ? categoryById.get(t.category_id) : null;
-        const subcategory = t.subcategory_id ? subcategoryById.get(t.subcategory_id) : null;
-        const account = accountById.get(t.account_id);
-        return (
-          t.note?.toLowerCase().includes(query) ||
-          category?.name.toLowerCase().includes(query) ||
-          subcategory?.name.toLowerCase().includes(query) ||
-          account?.name.toLowerCase().includes(query)
-        );
-      });
+    if (search.trim()) {
+      items = items.filter((t) =>
+        matchesSearch(
+          [
+            t.note,
+            categoryById.get(t.category_id ?? "")?.name,
+            subcategoryById.get(t.subcategory_id ?? "")?.name,
+            accountById.get(t.account_id)?.name,
+          ].join(" "),
+          search.trim(),
+        ),
+      );
     }
     if (accountIds.length > 0) items = items.filter((t) => accountIds.includes(t.account_id));
     if (categoryFilters.length > 0) {
@@ -276,6 +294,7 @@ export function TransactionsPage({ period }: { period: Period }) {
     .map((t) => t.id);
   // Only what is on screen: a selection made before changing the period or a filter doesn't count.
   const selectedHere = selectableIds.filter((id) => selectedIds.has(id));
+  const selectedRows = filteredTransactions.filter((t) => selectedHere.includes(t.id));
   const uncategorized = (transactionsQuery.data ?? []).filter(isUncategorized).length;
   const onlyUncategorized = categoryFilters.length === 1 && categoryFilters[0] === "none";
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
@@ -329,16 +348,15 @@ export function TransactionsPage({ period }: { period: Period }) {
       lookup={lookup}
       selected={selectedIds.has(transaction.id)}
       onToggle={toggleOne}
-      onEdit={setEditingTransaction}
-      onEditTransfer={setEditingTransfer}
-      onRemove={removeMutation.mutate}
+      onOpen={setEditing}
+      onRemove={removeOne}
     />
   );
 
   /** What is on screen, one line per transaction: spending is negative. */
   const exportCsv = () =>
     downloadCsv(
-      `transacoes-${dateFrom}-a-${dateTo}.csv`,
+      wide ? "transacoes.csv" : `transacoes-${dateFrom}-a-${dateTo}.csv`,
       [
         "Data",
         "Tipo",
@@ -397,6 +415,8 @@ export function TransactionsPage({ period }: { period: Period }) {
 
       <Space wrap className="filter-bar">
         <Input.Search
+          id={SEARCH_ID}
+          autoFocus={link?.search}
           placeholder="Buscar"
           allowClear
           value={search}
@@ -442,7 +462,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           min={0}
           value={minAmount}
           onChange={setMinAmount}
-          style={{ width: 140 }}
+          style={{ width: 130 }}
         />
         <InputNumber
           placeholder="Valor máx."
@@ -450,7 +470,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           min={0}
           value={maxAmount}
           onChange={setMaxAmount}
-          style={{ width: 140 }}
+          style={{ width: 130 }}
         />
         <Select
           aria-label="Ordenar por"
@@ -459,9 +479,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           style={{ width: 200 }}
           options={SORT_OPTIONS}
         />
-        <Button onClick={resetFilters} disabled={!hasActiveFilters}>
-          Limpar filtros
-        </Button>
+        {hasActiveFilters && <Button onClick={resetFilters}>Limpar filtros</Button>}
       </Space>
 
       <Row justify="space-between" align="middle" style={{ marginBottom: 12 }}>
@@ -500,9 +518,13 @@ export function TransactionsPage({ period }: { period: Period }) {
           {selectedHere.length > 0 && (
             <Popconfirm
               title={`Excluir ${selectedHere.length} transação(ões)?`}
-              onConfirm={() => bulkRemoveMutation.mutate(selectedHere)}
+              okText="Excluir"
+              onConfirm={() => {
+                removeMutation.mutate(selectedRows);
+                setSelectedIds(new Set());
+              }}
             >
-              <Button danger loading={bulkRemoveMutation.isPending}>
+              <Button danger loading={removeMutation.isPending}>
                 Excluir selecionadas ({selectedHere.length})
               </Button>
             </Popconfirm>
@@ -513,10 +535,35 @@ export function TransactionsPage({ period }: { period: Period }) {
         </Space>
       </Row>
 
+      {search.trim() !== "" &&
+        !transactionsQuery.isLoading &&
+        (wide || filteredTransactions.length <= FEW) && (
+          <div className="search-scope">
+            {wide
+              ? "Buscando em todo o período."
+              : `Só em ${formatPeriodLabel(period).toLowerCase()}.`}
+            <Button
+              type="link"
+              size="small"
+              onClick={() => setWideFor(wide ? null : `${dateFrom} ${dateTo}`)}
+            >
+              {wide
+                ? `Voltar para ${formatPeriodLabel(period).toLowerCase()}`
+                : "Buscar em todo o período"}
+            </Button>
+          </div>
+        )}
+
       {transactionsQuery.isLoading ? (
         <Spin />
       ) : filteredTransactions.length === 0 ? (
-        <Empty description="Nenhuma transação encontrada" />
+        <Empty
+          description={
+            wide
+              ? "Nada encontrado em nenhum período"
+              : `Nada em ${formatPeriodLabel(period).toLowerCase()}${hasActiveFilters ? " com esses filtros" : ""}`
+          }
+        />
       ) : groupedByDay ? (
         <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
           {groupedByDay.map(([date, transactions]) => (
@@ -549,23 +596,14 @@ export function TransactionsPage({ period }: { period: Period }) {
 
       <BulkEditModal
         open={bulkOpen}
-        transactions={filteredTransactions.filter((t) => selectedHere.includes(t.id))}
+        transactions={selectedRows}
         onClose={() => setBulkOpen(false)}
         onDone={() => {
           setBulkOpen(false);
           setSelectedIds(new Set());
         }}
       />
-      <AddTransactionModal
-        open={!!editingTransaction}
-        transaction={editingTransaction}
-        onClose={() => setEditingTransaction(null)}
-      />
-      <TransferModal
-        open={editingTransfer !== null}
-        transfer={editingTransfer}
-        onClose={() => setEditingTransfer(null)}
-      />
+      <TransactionEditor transaction={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

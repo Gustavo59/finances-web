@@ -33,17 +33,15 @@ export const TransactionRow = memo(function TransactionRow({
   lookup,
   selected,
   onToggle,
-  onEdit,
-  onEditTransfer,
+  onOpen,
   onRemove,
 }: {
   transaction: Transaction;
   lookup: Lookup;
   selected: boolean;
   onToggle: (id: string) => void;
-  onEdit: (transaction: Transaction) => void;
-  onEditTransfer: (transfer: Transfer) => void;
-  onRemove: (id: string) => void;
+  onOpen: (transaction: Transaction) => void;
+  onRemove: (transaction: Transaction) => void;
 }) {
   const category = transaction.category_id
     ? lookup.categoryById.get(transaction.category_id)
@@ -72,11 +70,7 @@ export const TransactionRow = memo(function TransactionRow({
       ? `Transferência ${transaction.direction === "expense" ? "para" : "de"} ${otherAccount?.name ?? "outra conta"}`
       : (categoryLabel ?? "Sem categoria"));
   return (
-    <div
-      className="list-row"
-      style={{ cursor: editable || transfer ? "pointer" : "default" }}
-      onClick={() => (editable ? onEdit(transaction) : transfer && onEditTransfer(transfer))}
-    >
+    <div className="list-row" style={{ cursor: "pointer" }} onClick={() => onOpen(transaction)}>
       <Checkbox
         checked={selected}
         disabled={!editable}
@@ -97,13 +91,9 @@ export const TransactionRow = memo(function TransactionRow({
             whiteSpace: "nowrap",
           }}
         >
-          {editable || transfer ? (
-            <button type="button" className="text-button">
-              {title}
-            </button>
-          ) : (
-            title
-          )}
+          <button type="button" className="text-button">
+            {title}
+          </button>
         </div>
         <div
           style={{
@@ -168,9 +158,10 @@ export const TransactionRow = memo(function TransactionRow({
       {editable && (
         <Popconfirm
           title="Excluir transação?"
+          okText="Excluir"
           onConfirm={(e) => {
             e?.stopPropagation();
-            onRemove(transaction.id);
+            onRemove(transaction);
           }}
           onCancel={(e) => e?.stopPropagation()}
         >

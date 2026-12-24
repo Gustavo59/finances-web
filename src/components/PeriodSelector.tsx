@@ -23,7 +23,7 @@ export function getPeriodRange(period: Period): { from: Dayjs; to: Dayjs } {
   return { from: period.anchor.startOf(unit), to: period.anchor.endOf(unit) };
 }
 
-function formatPeriodLabel(period: Period): string {
+export function formatPeriodLabel(period: Period): string {
   const unit = UNIT[period.granularity];
   if (period.granularity === "months") return capitalize(period.anchor.format("MMMM YYYY"));
   if (period.granularity === "years") return period.anchor.format("YYYY");

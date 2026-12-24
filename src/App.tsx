@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Button, Layout, Menu, Spin } from "antd";
 import {
   BankOutlined,
@@ -15,11 +15,11 @@ import {
   UploadOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PeriodSelector, type Period } from "./components/PeriodSelector";
 import { useAccounts } from "./context/AccountContext";
-import type { TransactionsLink } from "./utils/links";
+import { SEARCH_ID, type TransactionsLink } from "./utils/links";
 import { capitalize } from "./utils/text";
 
 // Each page is its own chunk, loaded when it is first opened.
@@ -107,6 +107,27 @@ function App() {
     setFollowed(location.key);
     if (linkedMonth) setPeriod(monthPeriod(linkedMonth));
   }
+  const navigate = useNavigate();
+  // N: new transaction, T: transfer, "/": search. Not while typing, nor with something open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
+      if (target.isContentEditable || target.closest("input, textarea, [role=dialog]")) return;
+      if (document.querySelector(".ant-modal-wrap:not([style*='display: none'])")) return;
+      const key = e.key.toLowerCase();
+      if (key === "n") setAddTransactionOpen(true);
+      else if (key === "t") setTransferOpen(true);
+      else if (key === "/") {
+        const search = document.getElementById(SEARCH_ID);
+        if (search) search.focus();
+        else navigate("/transactions", { state: { search: true } satisfies TransactionsLink });
+      } else return;
+      e.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navigate]);
   const showPeriodSelector = location.pathname === "/" || location.pathname === "/transactions";
   // The pages carry their own titles; the bar keeps today in view.
   const todayLabel = capitalize(dayjs().format("dddd, D [de] MMMM"));
@@ -135,12 +156,13 @@ function App() {
             {showPeriodSelector && <PeriodSelector period={period} onChange={setPeriod} />}
           </div>
           <div className="app-header__actions">
-            <Button icon={<SwapOutlined />} onClick={() => setTransferOpen(true)}>
+            <Button icon={<SwapOutlined />} title="Atalho: T" onClick={() => setTransferOpen(true)}>
               Transferir
             </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}
+              title="Atalho: N"
               onClick={() => setAddTransactionOpen(true)}
             >
               Transação

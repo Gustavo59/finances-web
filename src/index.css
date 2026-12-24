@@ -537,6 +537,17 @@ body {
   padding-bottom: 4px;
 }
 
+.note-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.note-option__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ── Importar fatura ──────────────────────────────────────────────────── */
 
 .import-form {

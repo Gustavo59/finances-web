@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Transações: "Exportar CSV" downloads the list on screen, with its filters, ready for Excel.
 - Importar fatura: rows already in the ledger come unticked and marked "já lançada" (installments and recurring bills included); each row brings the category and limit of the last similar purchase, to change before importing.
+- Nova transação: the note suggests the ones used before (accents don't matter); choosing one fills the category, subcategory and limit of the last time, except what was already picked by hand.
 
 ### Changed
 

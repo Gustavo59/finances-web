@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  AutoComplete,
   Button,
   Checkbox,
   Col,
@@ -21,26 +22,40 @@ import type { InputNumberRef } from "@rc-component/input-number";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { installmentsApi } from "../api/installments";
+import { categoriesApi } from "../api/categories";
 import { goalsApi } from "../api/goals";
 import { subcategoriesApi } from "../api/subcategories";
 import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
 import { CURRENCIES, wholeUnits } from "../utils/currency";
 import { useAccounts } from "../context/AccountContext";
-import { normalize } from "../utils/text";
+import { matchesSearch, normalize } from "../utils/text";
 import { CategorySelect } from "./CategorySelect";
 import { formatMoney } from "./Money";
 import type {
   InstallmentPurchase,
   InstallmentPurchaseInput,
+  PastNote,
   Transaction,
   TransactionDirection,
   TransactionInput,
 } from "../api/types";
 
+/** The notes used before that match what is typed: those starting with it first, then the newest. */
+function suggestNotes(past: PastNote[], direction: string | undefined, typed: string): PastNote[] {
+  const text = normalize(typed.trim());
+  if (!text) return [];
+  const found = past.filter((p) => p.direction === direction && matchesSearch(p.note, text));
+  const starts = (p: PastNote) => normalize(p.note).startsWith(text);
+  return [...found.filter(starts), ...found.filter((p) => !starts(p))].slice(0, 8);
+}
+
 /** Global "Add Transaction" flow, opened from the header (see App.tsx), and
  * the edit form when `transaction` (TransactionsPage) or `purchase`, a whole
  * installment purchase (InstallmentsPage), is passed.
+ *
+ * The note suggests the ones used before; choosing one brings its category,
+ * subcategory and limit of the last time, except where one was picked by hand.
  *
  * Laid out in two columns so it fits without scrolling: type and
  * "Parcelado", amount and date, account and category, limit and note.
@@ -68,6 +83,8 @@ export function AddTransactionModal({
   const [form] = Form.useForm();
   const amountRef = useRef<InputNumberRef>(null);
   const tripPicked = useRef(false);
+  /** What was chosen by hand: a suggested note leaves it alone. */
+  const picked = useRef({ category: false, limit: false });
   const [again, setAgain] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -85,6 +102,14 @@ export function AddTransactionModal({
   });
   const trips =
     useQuery({ queryKey: ["trips"], queryFn: tripsApi.list, throwOnError: false }).data ?? [];
+
+  const pastNotes =
+    useQuery({
+      queryKey: ["transactions", "notes"],
+      queryFn: transactionsApi.notes,
+      enabled: open,
+      throwOnError: false,
+    }).data ?? [];
 
   const accountId: string | undefined = Form.useWatch("account_id", form);
   const categoryId = Form.useWatch("category_id", form);
@@ -106,6 +131,24 @@ export function AddTransactionModal({
     .map((s) => ({ value: s.id, label: s.name }));
   const trip = trips.find((t) => t.id === tripId);
 
+  const note: string = Form.useWatch("note", form) ?? "";
+  const suggestions = suggestNotes(pastNotes, direction, note);
+  const fillFrom = (past: PastNote) => {
+    if (!picked.current.category && past.category_id) {
+      form.setFieldValue("category_id", past.category_id);
+      form.setFieldValue("subcategory_id", past.subcategory_id ?? undefined);
+    }
+    // A limit is of one account: another account's says nothing about this one.
+    if (!picked.current.limit && past.account_id === accountId && direction === "expense") {
+      form.setFieldValue("limit_id", past.limit_id ?? undefined);
+    }
+  };
+
+  const categories =
+    useQuery({ queryKey: ["categories"], queryFn: categoriesApi.list, throwOnError: false }).data ??
+    [];
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+
   // Pessoal: the account that gets the rest of the salary, else the one picked in the header.
   const defaultAccountId =
     accounts.find((a) => a.receives_remainder)?.id ??
@@ -121,6 +164,7 @@ export function AddTransactionModal({
       message.success(count > 1 ? "Parcelamento salvo" : "Transação salva");
       form.setFieldValue("amount", undefined);
       form.setFieldValue("note", undefined);
+      picked.current = { category: false, limit: false };
       focusAmount();
     } else {
       onClose();
@@ -147,6 +191,8 @@ export function AddTransactionModal({
     focusAmount();
     form.resetFields();
     tripPicked.current = false;
+    const source = transaction ?? purchase;
+    picked.current = { category: Boolean(source?.category_id), limit: Boolean(source) };
     if (purchase) {
       form.setFieldsValue({
         amount: Number(purchase.total_amount),
@@ -250,6 +296,9 @@ export function AddTransactionModal({
           if ("category_id" in changed && !("subcategory_id" in changed)) {
             form.setFieldValue("subcategory_id", undefined);
           }
+          if ("category_id" in changed || "subcategory_id" in changed)
+            picked.current.category = true;
+          if ("limit_id" in changed) picked.current.limit = true;
           // A goal and a limit belong to one account; a verba is always in reais.
           if ("account_id" in changed) {
             form.setFieldValue("goal_id", undefined);
@@ -425,7 +474,21 @@ export function AddTransactionModal({
               label={installment ? "Descrição" : "Nota"}
               rules={installment ? [{ required: true, message: "Descreva a compra" }] : undefined}
             >
-              <Input placeholder="Ex: Uber para o trabalho" />
+              <AutoComplete
+                options={suggestions.map((past) => ({
+                  value: past.note,
+                  label: (
+                    <div className="note-option">
+                      <span className="note-option__text">{past.note}</span>
+                      <span className="muted">{categoryName.get(past.category_id ?? "")}</span>
+                    </div>
+                  ),
+                  past,
+                }))}
+                onSelect={(_, option) => fillFrom(option.past)}
+              >
+                <Input placeholder="Ex: Uber para o trabalho" />
+              </AutoComplete>
             </Form.Item>
           </Col>
         </Row>

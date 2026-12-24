@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -13,22 +13,20 @@ import {
   Select,
   Space,
   Spin,
-  Tag,
   Typography,
   message,
 } from "antd";
-import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { transfersApi } from "../api/transfers";
 import { goalsApi } from "../api/goals";
 import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
-import { formatCurrency } from "../utils/currency";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";
 import { useAccounts } from "../context/AccountContext";
 import { AddTransactionModal } from "../components/AddTransactionModal";
+import { TransactionRow } from "../components/TransactionRow";
 import { TransferModal } from "../components/TransferModal";
 import { Money } from "../components/Money";
 import { type Period, getPeriodRange } from "../components/PeriodSelector";
@@ -233,14 +231,14 @@ export function TransactionsPage({ period }: { period: Period }) {
     setSelectedIds(allSelected ? new Set() : new Set(selectableIds));
   }
 
-  function toggleOne(id: string) {
+  const toggleOne = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, []);
 
   const hasActiveFilters =
     search !== "" ||
@@ -259,135 +257,30 @@ export function TransactionsPage({ period }: { period: Period }) {
     setMaxAmount(null);
   }
 
-  function renderRow(transaction: Transaction) {
-    const category = transaction.category_id
-      ? categoryById.get(transaction.category_id)
-      : undefined;
-    const subcategory = transaction.subcategory_id
-      ? subcategoryById.get(transaction.subcategory_id)
-      : undefined;
-    const categoryLabel = subcategory
-      ? category
-        ? `${category.name} › ${subcategory.name}`
-        : subcategory.name
-      : category?.name;
-    const account = accountById.get(transaction.account_id);
-    const transfer = transaction.transfer_id
-      ? transferById.get(transaction.transfer_id)
-      : undefined;
-    const editable = !transaction.installment_purchase_id && !transaction.transfer_id;
-    const otherAccount = transfer
-      ? accountById.get(
-          transaction.direction === "expense" ? transfer.to_account_id : transfer.from_account_id,
-        )
-      : undefined;
-    return (
-      <div
-        key={transaction.id}
-        className="list-row"
-        style={{ cursor: editable || transfer ? "pointer" : "default" }}
-        onClick={() =>
-          editable ? setEditingTransaction(transaction) : transfer && setEditingTransfer(transfer)
-        }
-      >
-        <Checkbox
-          checked={selectedIds.has(transaction.id)}
-          disabled={!editable}
-          onClick={(e) => e.stopPropagation()}
-          onChange={() => toggleOne(transaction.id)}
-        />
-        <div className="icon-bubble" style={{ width: 36, height: 36 }}>
-          {transaction.transfer_id ? "⇄" : (subcategory?.icon ?? category?.icon ?? "•")}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontWeight: 600,
-              color: "#0f172a",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {transaction.note ||
-              (transaction.transfer_id
-                ? `Transferência ${transaction.direction === "expense" ? "para" : "de"} ${otherAccount?.name ?? "outra conta"}`
-                : (categoryLabel ?? "Sem categoria"))}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-              flexWrap: "wrap",
-              marginTop: 2,
-            }}
-          >
-            {account && (
-              <Tag bordered={false}>
-                <span className="dot" style={{ background: account.color, marginRight: 6 }} />
-                {account.name}
-              </Tag>
-            )}
-            {transaction.transfer_id ? (
-              <Tag bordered={false}>
-                {transaction.direction === "expense" ? "Transferência para " : "Transferência de "}
-                {otherAccount?.name ?? "outra conta"}
-              </Tag>
-            ) : category && transaction.note ? (
-              <Tag bordered={false}>{categoryLabel}</Tag>
-            ) : null}
-            {transaction.installment_number && (
-              <Tag bordered={false}>{transaction.installment_number}ª parcela</Tag>
-            )}
-            {transaction.recurrence_id && <Tag bordered={false}>Recorrente</Tag>}
-            {transaction.goal_id && (
-              <Tag bordered={false}>🎯 {goalById.get(transaction.goal_id)?.name ?? "Meta"}</Tag>
-            )}
-            {transaction.limit_id && (
-              <Tag bordered={false}>{limitById.get(transaction.limit_id)?.name ?? "Limite"}</Tag>
-            )}
-            {transaction.trip_id && (
-              <Tag bordered={false}>✈ {tripById.get(transaction.trip_id)?.name ?? "Viagem"}</Tag>
-            )}
-          </div>
-        </div>
-        {transaction.currency && transaction.currency !== "BRL" ? (
-          <span
-            className="num"
-            style={transaction.direction === "income" ? { color: "#16a34a" } : undefined}
-          >
-            {transaction.direction === "expense" ? "-" : "+"}
-            {formatCurrency(transaction.amount, transaction.currency)}
-          </span>
-        ) : (
-          <Money
-            value={
-              transaction.direction === "expense" ? `-${transaction.amount}` : transaction.amount
-            }
-            flow
-          />
-        )}
-        {editable && (
-          <Popconfirm
-            title="Excluir transação?"
-            onConfirm={(e) => {
-              e?.stopPropagation();
-              removeMutation.mutate(transaction.id);
-            }}
-          >
-            <Button
-              danger
-              type="text"
-              size="small"
-              icon={<DeleteOutlined />}
-              onClick={(e) => e.stopPropagation()}
-            />
-          </Popconfirm>
-        )}
-      </div>
-    );
-  }
+  const lookup = useMemo(
+    () => ({
+      accountById,
+      categoryById,
+      subcategoryById,
+      transferById,
+      goalById,
+      limitById,
+      tripById,
+    }),
+    [accountById, categoryById, subcategoryById, transferById, goalById, limitById, tripById],
+  );
+  const renderRow = (transaction: Transaction) => (
+    <TransactionRow
+      key={transaction.id}
+      transaction={transaction}
+      lookup={lookup}
+      selected={selectedIds.has(transaction.id)}
+      onToggle={toggleOne}
+      onEdit={setEditingTransaction}
+      onEditTransfer={setEditingTransfer}
+      onRemove={removeMutation.mutate}
+    />
+  );
 
   if (accounts.length === 0) {
     return (

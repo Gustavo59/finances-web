@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each page loads its own code when opened and the chart library only where there is a chart, so pages without one download less than half of what they did.
 - Files are served compressed and cached by the browser, so opening the app again downloads almost nothing.
 - Going back and forth between pages reuses what was loaded in the last 30 seconds instead of asking for all of it again.
+- Transações answers at once when ticking a row or typing in the search with a whole year on screen.
 
 ### Fixed
 

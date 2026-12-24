@@ -369,6 +369,9 @@ export interface LimitUsage {
   monthly_amount: string;
   left: string;
   percent: string;
+  /** This month only: days left, today included, and what each can still take. */
+  days_left: number | null;
+  per_day: string | null;
   status: "ok" | "near" | "over";
 }
 

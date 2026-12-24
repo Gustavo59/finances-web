@@ -117,21 +117,12 @@ function App() {
         <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]} items={NAV_ITEMS} />
       </Layout.Sider>
       <Layout>
-        <Layout.Header
-          className="app-header"
-          style={{
-            padding: "0 24px",
-            lineHeight: "56px",
-            display: "grid",
-            gridTemplateColumns: "1fr auto 1fr",
-            alignItems: "center",
-          }}
-        >
+        <Layout.Header className="app-header">
           <div className="app-header__title">{todayLabel}</div>
-          <div style={{ justifySelf: "center" }}>
+          <div className="app-header__period">
             {showPeriodSelector && <PeriodSelector period={period} onChange={setPeriod} />}
           </div>
-          <div style={{ justifySelf: "end", display: "flex", gap: 8 }}>
+          <div className="app-header__actions">
             <Button icon={<SwapOutlined />} onClick={() => setTransferOpen(true)}>
               Transferir
             </Button>

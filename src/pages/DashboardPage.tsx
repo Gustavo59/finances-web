@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LimitsStrip } from "../components/LimitsStrip";
+import { SpendCard } from "../components/SpendCard";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Skeleton, Table, Tooltip } from "antd";
 import dayjs from "dayjs";
@@ -139,8 +139,9 @@ export function DashboardPage({ period }: { period: Period }) {
 
   return (
     <div className="dashboard">
-      {/* Top of the grid: the summary and the limits strip share one row track. */}
+      {/* Top of the grid: what can be spent and the summary share one row track. */}
       <div className="dashboard__top">
+        {!futureTarget && budgetsQuery.data && <SpendCard budgets={budgetsQuery.data.budgets} />}
         <Card size="small" className="summary-card">
           <div className="summary-card__item summary-card__item--title">
             <div className="summary-card__label">
@@ -198,8 +199,6 @@ export function DashboardPage({ period }: { period: Period }) {
             </div>
           </div>
         </Card>
-
-        {!futureTarget && <LimitsStrip />}
       </div>
 
       <div className={`dashboard__row ${wallets.length > 0 ? "dashboard__row--wide" : ""}`}>

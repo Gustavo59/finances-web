@@ -46,6 +46,59 @@ body {
   font-size: 11px;
 }
 
+.app-header.ant-layout-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 24px;
+}
+
+.app-header__period {
+  justify-self: center;
+}
+
+.app-header__actions {
+  justify-self: end;
+  display: flex;
+  gap: 8px;
+}
+
+/* On a phone: the menu button and the actions on one line, the period under them. */
+@media (max-width: 800px) {
+  .app-header.ant-layout-header {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    gap: 8px;
+    padding: 8px 12px;
+    line-height: normal;
+  }
+
+  .app-header .app-header__title {
+    display: none;
+  }
+
+  .app-header__actions {
+    order: -1;
+  }
+
+  .ant-layout-sider {
+    z-index: 11;
+  }
+
+  .ant-layout-sider .ant-layout-sider-zero-width-trigger {
+    top: 4px;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+  }
+
+  .page-header > div {
+    flex-shrink: 1 !important;
+    flex-wrap: wrap;
+  }
+}
+
 .app-header {
   position: sticky;
   top: 0;
@@ -100,7 +153,7 @@ body {
   grid-template-rows: auto minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 12px;
   height: calc(100vh - 56px - 32px);
-  min-height: 640px;
+  min-height: 700px;
 }
 
 .dashboard__top {
@@ -182,6 +235,11 @@ body {
 
 .summary-card__value--small {
   font-size: 18px;
+}
+
+/* The summary's items under these line up in the same columns. */
+.spend-card .ant-progress {
+  margin: 6px 0 0;
 }
 
 .summary-card__scope {

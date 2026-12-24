@@ -172,6 +172,7 @@ export const TransactionRow = memo(function TransactionRow({
             e?.stopPropagation();
             onRemove(transaction.id);
           }}
+          onCancel={(e) => e?.stopPropagation()}
         >
           <Button
             danger

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A save or delete that fails says why; most of them failed silently.
 - The app keeps working without internet: the API is on this computer, but the lists came up empty.
 - Opening the app no longer flashes "Crie uma conta para começar" while the accounts load.
+- Transações: answering "Cancelar" to "Excluir transação?" no longer opens the transaction.
 
 ## [0.23.1] - 2026-12-24
 

@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Nova transação: going to another account and back keeps the limit.
-- On a phone's width the header no longer overlaps the page.
+- On a phone's width the header no longer overlaps the page, and wide tables scroll inside their cards.
 
 ## [0.24.0] - 2026-12-24
 

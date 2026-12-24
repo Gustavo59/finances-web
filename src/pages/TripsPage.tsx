@@ -236,6 +236,7 @@ function TripDetail({
         </div>
       )}
       <Table<Transaction>
+        scroll={{ x: "max-content" }}
         rowKey="id"
         size="small"
         dataSource={rows}

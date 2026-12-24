@@ -183,6 +183,7 @@ export function AccountsPage() {
         }
       >
         <Table<Account>
+          scroll={{ x: "max-content" }}
           size="middle"
           rowKey="id"
           loading={isLoading}
@@ -565,6 +566,7 @@ function SalaryCard() {
             <span className="muted">Nenhum salário informado.</span>
           ) : (
             <Table
+              scroll={{ x: "max-content" }}
               size="small"
               rowKey="id"
               pagination={false}

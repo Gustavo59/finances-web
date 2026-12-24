@@ -54,6 +54,7 @@ export function WalletsCard() {
         </span>
       ) : (
         <Table
+          scroll={{ x: "max-content" }}
           size="small"
           pagination={false}
           rowKey="key"

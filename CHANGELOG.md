@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clearing a transaction's category or subcategory is saved, and a trip filled in by the date leaves with it.
+- Importar fatura: choosing another PDF after analysing one no longer breaks the page.
+- "Excluir selecionadas" only deletes what is on screen.
+- A future month no longer shows today's balances while it loads, and lists the spending the limits expect.
+- Yearly bills count 1/12 in the monthly totals.
+- Removing a budget change and saving no longer puts it back.
+- "Dá pra fazer?" works with the account that gets the rest of the salary hidden.
+- "Últimas transações" shows a wallet's spending in its own currency.
 - Deleting an account, a goal, a limit or a trip refreshes every list that showed it, not only its own.
 - When the API doesn't answer, the page says so, with a button to try again, instead of "Crie uma conta para começar" or R$ 0,00.
 - A save or delete that fails says why; most of them failed silently.

@@ -469,7 +469,10 @@ function Simulator({
   const [accountId, setAccountId] = useState<string | undefined>(undefined);
   const [amount, setAmount] = useState<number | null>(null);
   const [month, setMonth] = useState<Dayjs>(dayjs().add(3, "month"));
-  const account = accountId ?? defaultAccount;
+  // One that is on screen: a hidden account has no balances here.
+  const account = [accountId, defaultAccount, accounts[0]?.id].find((id) =>
+    accounts.some((a) => a.id === id),
+  );
 
   let result: React.ReactNode = null;
   if (account && amount && months.length > 0) {

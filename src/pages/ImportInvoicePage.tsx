@@ -58,7 +58,7 @@ export function ImportInvoicePage() {
   });
 
   const selectedTotal = selectedKeys.reduce<number>(
-    (sum, key) => sum + Number(parsed![key as number].amount),
+    (sum, key) => sum + Number(parsed?.[key as number]?.amount ?? 0),
     0,
   );
 
@@ -92,11 +92,13 @@ export function ImportInvoicePage() {
           beforeUpload={(uploadFile) => {
             setFile(uploadFile);
             setParsed(null);
+            setSelectedKeys([]);
             return false;
           }}
           onRemove={() => {
             setFile(null);
             setParsed(null);
+            setSelectedKeys([]);
           }}
         >
           <p className="ant-upload-drag-icon">

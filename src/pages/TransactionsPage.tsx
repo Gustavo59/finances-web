@@ -112,11 +112,17 @@ export function TransactionsPage({ period }: { period: Period }) {
   });
 
   const bulkRemoveMutation = useMutation({
-    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => transactionsApi.remove(id))),
+    // Each on its own: one that fails doesn't hide what happened to the others.
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(ids.map((id) => transactionsApi.remove(id)));
+      const failed = results.filter((r) => r.status === "rejected").length;
+      if (failed > 0) throw new Error(`${failed} de ${ids.length}`);
+    },
     onSuccess: () => {
       setSelectedIds(new Set());
     },
     onError: () => {
+      setSelectedIds(new Set());
       message.error("Não foi possível excluir uma ou mais transações selecionadas.");
     },
   });
@@ -222,6 +228,8 @@ export function TransactionsPage({ period }: { period: Period }) {
   const selectableIds = filteredTransactions
     .filter((t) => !t.installment_purchase_id && !t.transfer_id)
     .map((t) => t.id);
+  // Only what is on screen: a selection made before changing the period or a filter doesn't count.
+  const selectedHere = selectableIds.filter((id) => selectedIds.has(id));
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
 
   function toggleSelectAll() {
@@ -380,13 +388,13 @@ export function TransactionsPage({ period }: { period: Period }) {
           </Typography.Text>
         </Space>
         <Space size="middle">
-          {selectedIds.size > 0 && (
+          {selectedHere.length > 0 && (
             <Popconfirm
-              title={`Excluir ${selectedIds.size} transação(ões)?`}
-              onConfirm={() => bulkRemoveMutation.mutate([...selectedIds])}
+              title={`Excluir ${selectedHere.length} transação(ões)?`}
+              onConfirm={() => bulkRemoveMutation.mutate(selectedHere)}
             >
               <Button danger loading={bulkRemoveMutation.isPending}>
-                Excluir selecionadas ({selectedIds.size})
+                Excluir selecionadas ({selectedHere.length})
               </Button>
             </Popconfirm>
           )}

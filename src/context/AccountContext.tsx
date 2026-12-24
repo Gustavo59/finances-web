@@ -27,7 +27,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!selectedAccountId && accounts.length > 0) {
+    // None chosen yet, or the chosen one was deleted.
+    if (accounts.length > 0 && !accounts.some((a) => a.id === selectedAccountId)) {
       setSelectedAccountId(accounts[0].id);
     }
   }, [accounts, selectedAccountId]);

@@ -73,6 +73,7 @@ export function AddTransactionModal({
   const { accounts, wallets, allAccounts, selectedAccountId } = useAccounts();
   const [form] = Form.useForm();
   const amountRef = useRef<InputNumberRef>(null);
+  const tripPicked = useRef(false);
   const [again, setAgain] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -156,6 +157,7 @@ export function AddTransactionModal({
     // Focus right away too: afterOpenChange only fires once the opening animation ends.
     focusAmount();
     form.resetFields();
+    tripPicked.current = false;
     if (purchase) {
       form.setFieldsValue({
         amount: Number(purchase.total_amount),
@@ -267,10 +269,12 @@ export function AddTransactionModal({
               form.setFieldValue("currency", "BRL");
           }
           // A new transaction dated inside a trip comes tagged with it (still editable).
-          if ("date" in changed && !editing && changed.date) {
+          if ("trip_id" in changed) tripPicked.current = true;
+          // The trip follows the day until it is picked by hand.
+          if ("date" in changed && !editing && changed.date && !tripPicked.current) {
             const day = changed.date.format("YYYY-MM-DD");
             const inside = trips.find((t) => t.start_date <= day && day <= t.end_date);
-            if (inside) form.setFieldValue("trip_id", inside.id);
+            form.setFieldValue("trip_id", inside?.id);
           }
           if ("direction" in changed && changed.direction !== "expense") {
             form.setFieldValue("installment", false);
@@ -281,8 +285,8 @@ export function AddTransactionModal({
           if (installment) {
             installmentMutation.mutate({
               account_id: values.account_id,
-              category_id: values.category_id,
-              subcategory_id: values.subcategory_id,
+              category_id: values.category_id ?? null,
+              subcategory_id: values.subcategory_id ?? null,
               goal_id: values.goal_id ?? null,
               limit_id: values.limit_id ?? null,
               trip_id: values.trip_id ?? null,
@@ -299,6 +303,9 @@ export function AddTransactionModal({
             ...rest,
             date: values.date.format("YYYY-MM-DD"),
             amount: String(values.amount),
+            // An emptied field is sent as null: left out, the API would keep the old value.
+            category_id: values.category_id ?? null,
+            subcategory_id: values.subcategory_id ?? null,
             goal_id: values.goal_id ?? null,
             limit_id: values.limit_id ?? null,
             trip_id: values.trip_id ?? null,

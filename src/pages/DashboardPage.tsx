@@ -130,7 +130,8 @@ export function DashboardPage({ period }: { period: Period }) {
     );
   }
 
-  const loading = budgetsQuery.isLoading;
+  // Today's balances never stand in for a projection still loading.
+  const loading = budgetsQuery.isLoading || (futureTarget !== null && !futureMonth);
   const negativeCount = inScope.filter((b) => Number(b.balance) < 0).length;
   const salary = futureMonth ? futureMonth.salary : budgetsQuery.data?.monthly_salary;
 
@@ -431,6 +432,11 @@ function FutureMonthCards({ month, scopeId }: { month: FutureMonth; scopeId: str
           "Contas e parcelas",
           add((r) => r.flows),
         )}
+        {add((r) => r.limits) < 0 &&
+          line(
+            "Gasto previsto nos limites",
+            add((r) => r.limits),
+          )}
         {planned.length > 0 && line("Planejados", plannedNet)}
       </Card>
       <Card title="Planejados no mês" size="small" className="fill-card">

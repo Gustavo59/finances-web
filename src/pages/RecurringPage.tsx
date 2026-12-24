@@ -23,6 +23,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import { categoriesApi } from "../api/categories";
 import { recurrencesApi } from "../api/recurrences";
 import { subcategoriesApi } from "../api/subcategories";
+import { monthlyShare } from "../utils/recurrence";
 import type { Recurrence, TransactionDirection } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
@@ -147,7 +148,7 @@ export function RecurringPage() {
     .sort()
     .map((month) => ({ month, items: ahead.filter((r) => r.start_month === month) }));
   const total = (list: Recurrence[], direction: TransactionDirection) =>
-    list.filter((r) => r.direction === direction).reduce((sum, r) => sum + Number(r.amount), 0);
+    list.filter((r) => r.direction === direction).reduce((sum, r) => sum + monthlyShare(r), 0);
   const monthlyBills = total(current, "expense");
   const monthlyIncome = total(current, "income");
 
@@ -418,10 +419,10 @@ function RecurringSection({
 }) {
   const bills = items
     .filter((r) => r.direction === "expense")
-    .reduce((t, r) => t + Number(r.amount), 0);
+    .reduce((t, r) => t + monthlyShare(r), 0);
   const income = items
     .filter((r) => r.direction === "income")
-    .reduce((t, r) => t + Number(r.amount), 0);
+    .reduce((t, r) => t + monthlyShare(r), 0);
   return (
     <div>
       <div className="recurring-section__head">

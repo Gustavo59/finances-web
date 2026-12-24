@@ -4,6 +4,7 @@ import { Card, Empty, Skeleton } from "antd";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { categoriesApi } from "../api/categories";
+import { formatCurrency } from "../utils/currency";
 import { Money } from "./Money";
 
 /** The 5 most recent transactions for the selected account, mirroring
@@ -63,14 +64,22 @@ export function LastTransactionsCard({
                 </div>
               </div>
               <span className="mini-row__amount">
-                <Money
-                  value={
-                    transaction.direction === "expense"
-                      ? `-${transaction.amount}`
-                      : transaction.amount
-                  }
-                  flow
-                />
+                {transaction.currency && transaction.currency !== "BRL" ? (
+                  // A wallet's row: in its own currency.
+                  <>
+                    {transaction.direction === "expense" ? "−" : "+"}
+                    {formatCurrency(transaction.amount, transaction.currency)}
+                  </>
+                ) : (
+                  <Money
+                    value={
+                      transaction.direction === "expense"
+                        ? `-${transaction.amount}`
+                        : transaction.amount
+                    }
+                    flow
+                  />
+                )}
               </span>
             </div>
           );

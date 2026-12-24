@@ -31,6 +31,7 @@ import { WalletsCard } from "../components/WalletsCard";
 import { TransferModal, type TransferDefaults } from "../components/TransferModal";
 import { allocationFor, formatMonth, recoveryText } from "../utils/budgets";
 import { pickRandomAccountColor } from "../utils/colors";
+import { monthlyShare } from "../utils/recurrence";
 import type { Account } from "../api/types";
 
 interface AccountFormValues {
@@ -80,7 +81,7 @@ export function AccountsPage() {
     const active = own.filter(
       (r) => r.start_month <= month && (!r.end_month || r.end_month >= month),
     );
-    const amount = active.reduce((t, r) => t + Number(r.amount), 0);
+    const amount = active.reduce((t, r) => t + monthlyShare(r), 0);
     return amount > 0 ? { amount, from: month > thisMonth ? month : null } : null;
   };
 
@@ -125,8 +126,10 @@ export function AccountsPage() {
       const startMonth = values.start_month.startOf("month").format("YYYY-MM-DD");
       const amount = values.monthly_amount ?? 0;
       const hasBudget = allocations.some((a) => a.account_id === account.id);
-      // Only a real change from that month on becomes an allocation row.
+      // Only a real change from that month on becomes an allocation row, and only when
+      // these fields were edited: a change just removed from the list must not come back.
       if (
+        form.isFieldsTouched(["monthly_amount", "start_month", "receives_remainder"]) &&
         amount !== allocationFor(allocations, account.id, startMonth) &&
         (hasBudget || amount > 0)
       ) {

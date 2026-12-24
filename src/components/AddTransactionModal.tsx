@@ -21,13 +21,14 @@ import type { InputNumberRef } from "@rc-component/input-number";
 import dayjs from "dayjs";
 import { transactionsApi } from "../api/transactions";
 import { installmentsApi } from "../api/installments";
-import { categoriesApi } from "../api/categories";
 import { goalsApi } from "../api/goals";
 import { subcategoriesApi } from "../api/subcategories";
 import { limitsApi } from "../api/limits";
 import { tripsApi } from "../api/trips";
 import { CURRENCIES, wholeUnits } from "../utils/currency";
 import { useAccounts } from "../context/AccountContext";
+import { normalize } from "../utils/text";
+import { CategorySelect } from "./CategorySelect";
 import { formatMoney } from "./Money";
 import type {
   InstallmentPurchase,
@@ -36,13 +37,6 @@ import type {
   TransactionDirection,
   TransactionInput,
 } from "../api/types";
-
-/** "Pão de açúcar" and "pao de acucar" match each other. */
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 
 /** Global "Add Transaction" flow, opened from the header (see App.tsx), and
  * the edit form when `transaction` (TransactionsPage) or `purchase`, a whole
@@ -78,11 +72,6 @@ export function AddTransactionModal({
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Mounted on every page: one of these failing leaves a field empty, it doesn't take the page down.
-  const categoriesQuery = useQuery({
-    queryKey: ["categories"],
-    queryFn: categoriesApi.list,
-    throwOnError: false,
-  });
   const subcategoriesQuery = useQuery({
     queryKey: ["subcategories"],
     queryFn: () => subcategoriesApi.list(),
@@ -409,29 +398,7 @@ export function AddTransactionModal({
           </Col>
           <Col span={12}>
             <Form.Item name="category_id" label="Categoria">
-              <Select
-                allowClear
-                showSearch
-                placeholder="Digite para buscar"
-                optionFilterProp="label"
-                filterOption={(input, option) =>
-                  normalize(String(option?.label ?? "")).includes(normalize(input))
-                }
-                options={categoriesQuery.data?.map((c) => ({
-                  value: c.id,
-                  label: c.name,
-                  color: c.color,
-                }))}
-                optionRender={(option) => (
-                  <span>
-                    <span
-                      className="dot"
-                      style={{ background: option.data.color, marginRight: 8 }}
-                    />
-                    {option.label}
-                  </span>
-                )}
-              />
+              <CategorySelect />
             </Form.Item>
           </Col>
         </Row>

@@ -148,14 +148,41 @@ export interface ParsedTransaction {
   amount: string;
 }
 
+/** What an imported row is filed under. */
+export interface InvoiceRowTags {
+  category_id: string | null;
+  subcategory_id: string | null;
+  limit_id: string | null;
+}
+
+/** A row of the preview, with the category and limit of the last similar purchase. */
+export interface InvoiceRow extends ParsedTransaction, InvoiceRowTags {
+  /** The expense it already is in the ledger, if any. */
+  already_launched: { id: string; account_id: string; date: string; note: string | null } | null;
+  /** The note of the purchase the tags came from. */
+  similar_to: string | null;
+}
+
 export interface InvoiceParseResponse {
   bank: string;
-  transactions: ParsedTransaction[];
+  transactions: InvoiceRow[];
 }
 
 export interface InvoiceImportConfirmInput {
   account_id: string;
-  transactions: ParsedTransaction[];
+  transactions: (ParsedTransaction & InvoiceRowTags)[];
+}
+
+/** A note used before and what went with it the last time. */
+export interface PastNote {
+  note: string;
+  direction: TransactionDirection;
+  date: string;
+  uses: number;
+  account_id: string;
+  category_id: string | null;
+  subcategory_id: string | null;
+  limit_id: string | null;
 }
 
 /** An account's monthly budget from `start_month` (YYYY-MM-01) on, until a later one replaces it. */

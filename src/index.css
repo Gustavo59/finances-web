@@ -536,3 +536,43 @@ body {
 .tx-form .ant-form-item-label {
   padding-bottom: 4px;
 }
+
+/* ── Importar fatura ──────────────────────────────────────────────────── */
+
+.import-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px;
+}
+
+.import-form .ant-upload-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.import-form .ant-upload-drag {
+  flex: 1;
+  height: auto;
+}
+
+.import-summary {
+  margin: 16px 0 12px;
+}
+
+.import-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  background: #f4f6fb;
+}
+
+@media (max-width: 800px) {
+  .import-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

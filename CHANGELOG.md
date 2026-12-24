@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard: "Pode gastar" at the top, in place of the limits line: what is left of the limit this month, for how many days and how much a day, and the balance of its verba, saying so when it is already negative.
 - "Por que está negativo?": clicking a verba's balance (dashboard, Contas) shows what adds up to it, a line per month with its result, the month it turned negative and the largest expenses since. Each opens what it shows.
 - Transações: the selected ones can have their category, limit or trip changed at once, and "Sem categoria (n)" shows only what still has none.
+- Futuro: confirming a planned item asks for the real amount and day (the planned amount, and today when its day is still ahead).
 - Nova transação: the note suggests the ones used before (accents don't matter); choosing one fills the category, subcategory and limit of the last time, except what was already picked by hand.
 
 ### Changed

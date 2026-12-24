@@ -18,6 +18,7 @@ import {
   Table,
   Tag,
   Tooltip,
+  message,
 } from "antd";
 import { CheckOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Line } from "../components/charts";
@@ -62,6 +63,7 @@ export function FuturePage() {
   const { accounts } = useAccounts();
   const [horizon, setHorizon] = useState(24);
   const [editing, setEditing] = useState<PlannedItem | "new" | null>(null);
+  const [confirming, setConfirming] = useState<PlannedItem | null>(null);
   const [form] = Form.useForm<PlannedFormValues>();
 
   const futureQuery = useQuery({
@@ -142,9 +144,6 @@ export function FuturePage() {
     },
   });
   const removeMutation = useMutation({ mutationFn: planningApi.removePlanned });
-  const confirmMutation = useMutation({
-    mutationFn: (id: string) => planningApi.confirmPlanned(id),
-  });
 
   const chartData = useMemo(
     () =>
@@ -346,22 +345,15 @@ export function FuturePage() {
                   {formatMoney(item.amount)}
                 </span>
                 {item.next_date && (
-                  <Popconfirm
-                    title="Aconteceu?"
-                    description="Lança a transação de verdade com esse valor e tira esta ocorrência da projeção."
-                    onConfirm={() => confirmMutation.mutate(item.id)}
-                  >
-                    <Tooltip
-                      title={`Confirmar o de ${dayjs(item.next_date).format("DD/MM/YYYY")} (vira transação)`}
-                    >
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<CheckOutlined />}
-                        aria-label={`Confirmar ${item.description}`}
-                      />
-                    </Tooltip>
-                  </Popconfirm>
+                  <Tooltip title="Aconteceu: vira transação, com o valor e o dia de verdade">
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<CheckOutlined />}
+                      aria-label={`Confirmar ${item.description}`}
+                      onClick={() => setConfirming(item)}
+                    />
+                  </Tooltip>
                 )}
                 <Button type="text" size="small" onClick={() => open(item)}>
                   Editar
@@ -396,6 +388,12 @@ export function FuturePage() {
           sticky
         />
       </Card>
+
+      <ConfirmPlannedModal
+        item={confirming}
+        accountName={accountName.get(confirming?.account_id ?? "") ?? "a verba"}
+        onClose={() => setConfirming(null)}
+      />
 
       <Modal
         title={editing === "new" ? "Novo planejado" : "Editar planejado"}
@@ -453,6 +451,91 @@ export function FuturePage() {
         </Form>
       </Modal>
     </div>
+  );
+}
+
+/** "Aconteceu": the planned item becomes a real transaction with what was
+ * really paid (or received) and the day it happened. It starts with the
+ * planned amount, and today when the planned day is still ahead. */
+function ConfirmPlannedModal({
+  item,
+  accountName,
+  onClose,
+}: {
+  item: PlannedItem | null;
+  accountName: string;
+  onClose: () => void;
+}) {
+  const [form] = Form.useForm<{ amount: number; date: Dayjs }>();
+  // Kept while the modal closes.
+  const [last, setLast] = useState(item);
+  if (item && item !== last) setLast(item);
+  const planned = last?.next_date ? dayjs(last.next_date) : null;
+  const income = last?.direction === "income";
+
+  const confirm = useMutation({
+    mutationFn: (values: { amount: number; date: Dayjs }) =>
+      planningApi.confirmPlanned(last!.id, {
+        amount: values.amount.toFixed(2),
+        date: values.date.format("YYYY-MM-DD"),
+      }),
+    onSuccess: (t) => {
+      message.success(`Lançado em ${accountName}: ${t.note}, ${formatMoney(t.amount)}`);
+      onClose();
+    },
+  });
+
+  return (
+    <Modal
+      title={`${last?.description ?? ""} aconteceu`}
+      open={item !== null}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText="Lançar"
+      confirmLoading={confirm.isPending}
+      destroyOnHidden
+      width={440}
+    >
+      {last && planned && (
+        <Form
+          form={form}
+          // Each item starts from its own plan, not from what the last one had.
+          preserve={false}
+          layout="vertical"
+          className="tx-form"
+          requiredMark={false}
+          initialValues={{
+            amount: Number(last.amount),
+            date: planned.isAfter(dayjs(), "day") ? dayjs() : planned,
+          }}
+          onFinish={(values) => confirm.mutate(values)}
+        >
+          <p className="muted" style={{ marginTop: 0 }}>
+            Previsto: {formatMoney(last.amount)} em {planned.format("DD/MM/YYYY")}. Vira transação
+            em {accountName} e sai da projeção.
+          </p>
+          <Space size={16} align="start">
+            <Form.Item
+              name="amount"
+              label={income ? "Quanto entrou" : "Quanto custou"}
+              rules={[{ required: true, message: "Informe o valor" }]}
+            >
+              <InputNumber<number>
+                autoFocus
+                min={0.01}
+                precision={2}
+                prefix="R$"
+                decimalSeparator=","
+                style={{ width: 180 }}
+              />
+            </Form.Item>
+            <Form.Item name="date" label="Dia" rules={[{ required: true }]}>
+              <DatePicker format="DD/MM/YYYY" allowClear={false} />
+            </Form.Item>
+          </Space>
+        </Form>
+      )}
+    </Modal>
   );
 }
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-24
+
 ### Changed
 
 - Clearer names: "Com devedor" is now "Depois de pagar tudo", "Comprometido" is "Falta pagar", "Dashboard" is "Início", and what was sometimes "conta" and sometimes "verba" is always "verba" (the menu's "Contas" too). What a verba gets each month is its "valor mensal". "Contas" now only means bills.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-26
+
 ### Fixed
 
 - Password managers such as Bitwarden no longer take the select fields (Verba, Categoria, Limite, Viagem…) and the note of a transaction for password fields.

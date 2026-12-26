@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Form, Modal, Select, message } from "antd";
+import { Form, Modal, message } from "antd";
+import { Select } from "./Select";
 import { categoriesApi } from "../api/categories";
 import { limitsApi } from "../api/limits";
 import { transactionsApi } from "../api/transactions";

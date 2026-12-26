@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Select, type SelectProps } from "antd";
+import { type SelectProps } from "antd";
+import { Select } from "./Select";
 import { categoriesApi } from "../api/categories";
 import { matchesSearch } from "../utils/text";
 

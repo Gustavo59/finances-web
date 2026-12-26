@@ -13,12 +13,12 @@ import {
   Popconfirm,
   Progress,
   Row,
-  Select,
   Space,
   Spin,
   Tag,
   Typography,
 } from "antd";
+import { Select } from "../components/Select";
 import { PlusOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import { goalsApi } from "../api/goals";

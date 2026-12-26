@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Card, Empty, Select, Table, Tag, Typography, Upload, message } from "antd";
+import { Button, Card, Empty, Table, Tag, Typography, Upload, message } from "antd";
+import { Select } from "../components/Select";
 import { InboxOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import dayjs from "dayjs";

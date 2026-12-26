@@ -13,12 +13,12 @@ import {
   Modal,
   Popconfirm,
   Segmented,
-  Select,
   Space,
   Spin,
   Tag,
   Typography,
 } from "antd";
+import { Select } from "../components/Select";
 import { PlusOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import { categoriesApi } from "../api/categories";

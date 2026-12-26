@@ -9,10 +9,10 @@ import {
   Modal,
   Popconfirm,
   Progress,
-  Select,
   Space,
   Table,
 } from "antd";
+import { Select } from "./Select";
 import { PlusOutlined } from "@ant-design/icons";
 import { limitsApi } from "../api/limits";
 import type { SpendingLimit } from "../api/types";

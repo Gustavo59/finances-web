@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PageHeader } from "../components/PageHeader";
-import { Button, Empty, Popconfirm, Progress, Select, Space, Spin, Tag } from "antd";
+import { Button, Empty, Popconfirm, Progress, Space, Spin, Tag } from "antd";
+import { Select } from "../components/Select";
 import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { installmentsApi } from "../api/installments";

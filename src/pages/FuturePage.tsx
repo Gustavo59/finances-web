@@ -12,7 +12,6 @@ import {
   Modal,
   Popconfirm,
   Segmented,
-  Select,
   Space,
   Switch,
   Table,
@@ -20,6 +19,7 @@ import {
   Tooltip,
   message,
 } from "antd";
+import { Select } from "../components/Select";
 import { CheckOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Line } from "../components/charts";
 import dayjs, { type Dayjs } from "dayjs";

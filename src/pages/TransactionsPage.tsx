@@ -10,12 +10,12 @@ import {
   Popconfirm,
   Row,
   Segmented,
-  Select,
   Space,
   Spin,
   Typography,
   message,
 } from "antd";
+import { Select } from "../components/Select";
 import { CloseOutlined, DownloadOutlined } from "@ant-design/icons";
 import { downloadCsv } from "../utils/csv";
 import { capitalize, matchesSearch } from "../utils/text";

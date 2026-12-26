@@ -1,16 +1,7 @@
 import { useEffect, useId } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  Button,
-  DatePicker,
-  Form,
-  Input,
-  InputNumber,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-} from "antd";
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Popconfirm, Space } from "antd";
+import { Select } from "./Select";
 import dayjs, { type Dayjs } from "dayjs";
 import { budgetsApi } from "../api/budgets";
 import { transfersApi } from "../api/transfers";

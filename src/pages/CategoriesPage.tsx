@@ -1,18 +1,8 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  Button,
-  ColorPicker,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Spin,
-} from "antd";
+import { Button, ColorPicker, Empty, Form, Input, Modal, Popconfirm, Space, Spin } from "antd";
+import { Select } from "../components/Select";
 import { PlusOutlined } from "@ant-design/icons";
 import { categoriesApi } from "../api/categories";
 import { subcategoriesApi } from "../api/subcategories";

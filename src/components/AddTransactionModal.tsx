@@ -12,11 +12,11 @@ import {
   Modal,
   Row,
   Segmented,
-  Select,
   Space,
   Switch,
   message,
 } from "antd";
+import { Select } from "./Select";
 import { DownOutlined, RightOutlined } from "@ant-design/icons";
 import type { InputNumberRef } from "@rc-component/input-number";
 import dayjs from "dayjs";
@@ -576,7 +576,8 @@ export function AddTransactionModal({
                   fillFrom(option.past);
                 }}
               >
-                <Input placeholder="Ex: Uber para o trabalho" />
+                {/* Without "off" antd says "new-password" and password managers step in. */}
+                <Input autoComplete="off" placeholder="Ex: Uber para o trabalho" />
               </AutoComplete>
             </Form.Item>
           </Col>

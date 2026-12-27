@@ -84,6 +84,7 @@ function findTasks() {
 }
 
 const containers = [];
+// It ends by itself after 15 minutes, in case this script is killed before removing it.
 function startContainer(image, port, args = [], command = []) {
   const id = docker(
     "run",
@@ -93,8 +94,12 @@ function startContainer(image, port, args = [], command = []) {
     "purpose=check",
     "-p",
     `127.0.0.1::${port}`,
+    "--entrypoint",
+    "timeout",
     ...args,
     image,
+    "900",
+    "docker-entrypoint.sh",
     ...command,
   );
   containers.push(id);
@@ -123,7 +128,7 @@ async function startDatabases() {
       "postgres:16-alpine",
       5432,
       ["-e", "POSTGRES_PASSWORD=test", "--tmpfs", "/var/lib/postgresql/data"],
-      ["-c", "fsync=off", "-c", "max_connections=300", "-c", "jit=off"],
+      ["postgres", "-c", "fsync=off", "-c", "max_connections=300", "-c", "jit=off"],
     );
     for (let tries = 0; ; tries++) {
       try {
@@ -139,7 +144,7 @@ async function startDatabases() {
     env.TEST_DATABASE_URL = `postgres://postgres:test@${address}/postgres?sslmode=disable`;
   }
   if (!process.env.TEST_REDIS_URL && mentions("TEST_REDIS_URL", tests)) {
-    env.TEST_REDIS_URL = `redis://${startContainer("redis:7-alpine", 6379).address}/0`;
+    env.TEST_REDIS_URL = `redis://${startContainer("redis:7-alpine", 6379, [], ["redis-server"]).address}/0`;
   }
   return env;
 }

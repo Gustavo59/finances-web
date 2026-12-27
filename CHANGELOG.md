@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-27
+
 ### Changed
 
 - The filters of Transações, Parcelamentos and Recorrentes stay in the address: reloading or coming back finds them. A list left empty by them offers "Limpar filtros".

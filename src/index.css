@@ -739,3 +739,14 @@ body {
     grid-column: auto;
   }
 }
+
+/* A purchase on a phone: its text on the first line, the progress and buttons under it. */
+@media (max-width: 800px) {
+  .list-row--purchase {
+    flex-wrap: wrap;
+  }
+
+  .list-row--purchase > .list-row__text {
+    flex-basis: calc(100% - 60px) !important;
+  }
+}

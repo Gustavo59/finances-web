@@ -152,7 +152,11 @@ export function InstallmentsPage() {
               .sort((a, b) => a.date.localeCompare(b.date))[0];
             const done = remaining === 0;
             return (
-              <div key={purchase.id} className="list-row" style={{ alignItems: "center" }}>
+              <div
+                key={purchase.id}
+                className="list-row list-row--purchase"
+                style={{ alignItems: "center" }}
+              >
                 <div
                   className="icon-bubble"
                   style={{
@@ -163,7 +167,7 @@ export function InstallmentsPage() {
                 >
                   {done ? <CheckOutlined /> : <CreditCardOutlined />}
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="list-row__text" style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>
                     {purchase.description}
                     {account && (

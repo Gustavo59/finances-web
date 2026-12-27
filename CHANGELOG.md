@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parcelamentos: search, and filters by status (em andamento, quitados) and category beside the verba's.
 - Contas recorrentes: search, and filters by verba and by bills or income; the monthly total follows them.
 
+### Fixed
+
+- Parcelamentos on a narrow window: a purchase's name and amounts no longer get squeezed by its buttons.
+
 ### Security
 
 - "Exportar CSV": a note that starts like a formula, such as a shop's name from an imported invoice, is shown by Excel instead of run.

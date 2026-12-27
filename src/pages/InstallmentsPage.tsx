@@ -11,6 +11,7 @@ import type { InstallmentPurchase } from "../api/types";
 import { AddTransactionModal } from "../components/AddTransactionModal";
 import { useAccounts } from "../context/AccountContext";
 import { formatMoney } from "../components/Money";
+import { useUrlState } from "../hooks/useUrlState";
 import { matchesSearch } from "../utils/text";
 
 type Status = "open" | "done" | "all";
@@ -24,10 +25,16 @@ type Status = "open" | "done" | "all";
  */
 export function InstallmentsPage() {
   const { accounts } = useAccounts();
-  const [accountFilter, setAccountFilter] = useState<string>("all");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [status, setStatus] = useState<Status>("all");
-  const [search, setSearch] = useState("");
+  const [accountFilter, setAccountFilter] = useUrlState<string>("verba", "all");
+  const [categoryFilter, setCategoryFilter] = useUrlState<string>("categoria", "all");
+  const [status, setStatus] = useUrlState<Status>("status", "all");
+  const [search, setSearch] = useUrlState<string>("busca", "");
+  const clearFilters = () => {
+    setAccountFilter("all");
+    setCategoryFilter("all");
+    setStatus("all");
+    setSearch("");
+  };
   // Kept while the modal closes, so it doesn't flash back to "Nova transação".
   const [editing, setEditing] = useState<InstallmentPurchase | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -129,7 +136,9 @@ export function InstallmentsPage() {
               ? "Nenhuma compra parcelada ainda — use o botão “+ Transação” e marque “Parcelado?”"
               : "Nenhuma compra parcelada com esses filtros"
           }
-        />
+        >
+          {all.length > 0 && <Button onClick={clearFilters}>Limpar filtros</Button>}
+        </Empty>
       ) : (
         <Space orientation="vertical" size={10} style={{ width: "100%" }}>
           <div className="muted" style={{ fontSize: 13 }}>

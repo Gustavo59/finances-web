@@ -24,6 +24,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import { categoriesApi } from "../api/categories";
 import { recurrencesApi } from "../api/recurrences";
 import { subcategoriesApi } from "../api/subcategories";
+import { useUrlState } from "../hooks/useUrlState";
 import { monthlyShare } from "../utils/recurrence";
 import type { Recurrence, TransactionDirection } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
@@ -58,9 +59,17 @@ export function RecurringPage() {
   const [editing, setEditing] = useState<Recurrence | "new" | null>(null);
   const [form] = Form.useForm<RecurrenceFormValues>();
 
-  const [search, setSearch] = useState("");
-  const [accountFilter, setAccountFilter] = useState<string>("all");
-  const [directionFilter, setDirectionFilter] = useState<"all" | TransactionDirection>("all");
+  const [search, setSearch] = useUrlState<string>("busca", "");
+  const [accountFilter, setAccountFilter] = useUrlState<string>("verba", "all");
+  const [directionFilter, setDirectionFilter] = useUrlState<"all" | TransactionDirection>(
+    "tipo",
+    "all",
+  );
+  const clearFilters = () => {
+    setSearch("");
+    setAccountFilter("all");
+    setDirectionFilter("all");
+  };
   const filtering = search.trim() !== "" || accountFilter !== "all" || directionFilter !== "all";
 
   const { data: recurrences = [], isLoading } = useQuery({
@@ -310,7 +319,9 @@ export function RecurringPage() {
       ) : recurrences.length === 0 ? (
         <Empty description="Nenhuma conta recorrente ainda" />
       ) : shown.length === 0 ? (
-        <Empty description="Nenhuma conta recorrente com esses filtros" />
+        <Empty description="Nenhuma conta recorrente com esses filtros">
+          <Button onClick={clearFilters}>Limpar filtros</Button>
+        </Empty>
       ) : (
         <Space orientation="vertical" size={20} style={{ width: "100%" }}>
           <RecurringSection

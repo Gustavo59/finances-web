@@ -17,6 +17,7 @@ import {
 } from "antd";
 import { Select } from "../components/Select";
 import { CloseOutlined, DownloadOutlined } from "@ant-design/icons";
+import { useUrlList, useUrlNumber, useUrlState } from "../hooks/useUrlState";
 import { downloadCsv } from "../utils/csv";
 import { capitalize, matchesSearch } from "../utils/text";
 import { undoMessage } from "../utils/undo";
@@ -99,18 +100,19 @@ function signedAmount(transaction: Transaction): number {
 export function TransactionsPage({ period }: { period: Period }) {
   const { accounts, allAccounts } = useAccounts();
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlState<string>("busca", "");
   // Coming from a link: its filters, on top of the period it set.
   const link = useLocation().state as TransactionsLink | null;
-  const [accountIds, setAccountIds] = useState<string[]>(link?.accountId ? [link.accountId] : []);
-  const [categoryFilters, setCategoryFilters] = useState<string[]>(
+  const [accountIds, setAccountIds] = useUrlList("verbas", link?.accountId ? [link.accountId] : []);
+  const [categoryFilters, setCategoryFilters] = useUrlList(
+    "categorias",
     link?.category ? [link.category] : [],
   );
-  const [tagFilters, setTagFilters] = useState<string[]>([]);
-  const [direction, setDirection] = useState<"all" | TransactionDirection>("all");
-  const [minAmount, setMinAmount] = useState<number | null>(null);
-  const [maxAmount, setMaxAmount] = useState<number | null>(null);
-  const [sortBy, setSortBy] = useState<SortOption>("date_desc");
+  const [tagFilters, setTagFilters] = useUrlList("etiquetas");
+  const [direction, setDirection] = useUrlState<"all" | TransactionDirection>("tipo", "all");
+  const [minAmount, setMinAmount] = useUrlNumber("min");
+  const [maxAmount, setMaxAmount] = useUrlNumber("max");
+  const [sortBy, setSortBy] = useUrlState<SortOption>("ordem", "date_desc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);

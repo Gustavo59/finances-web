@@ -96,3 +96,6 @@ run("git push");
 run(`git push origin v${nextVersion}`);
 
 console.log(`Released v${nextVersion} (${bump} bump).`);
+
+// The image of this release stays for a rollback (see images.mjs).
+run("node scripts/images.mjs keep");

@@ -35,3 +35,14 @@ npm run lint
 npm run format:check
 npm run build
 ```
+
+## Going back to an earlier release
+
+The images of the last three releases are kept on this computer (`release.mjs` names them):
+
+```sh
+node scripts/images.mjs                  # which there are
+node scripts/images.mjs rollback 1.2.0   # run that one again
+```
+
+It changes the code only: the database stays as it is.

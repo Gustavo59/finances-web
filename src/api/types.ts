@@ -123,12 +123,14 @@ export interface MonthProjection {
 }
 
 export interface Commitments {
-  account_id: string;
+  /** null: every verba. */
+  account_id: string | null;
   items: Transaction[];
 }
 
 export interface CashFlow {
-  account_id: string;
+  /** null: every verba. */
+  account_id: string | null;
   income: string;
   expense: string;
 }
@@ -143,7 +145,8 @@ export interface CategoryExpense {
 }
 
 export interface ExpensesByCategory {
-  account_id: string;
+  /** null: every verba. */
+  account_id: string | null;
   items: CategoryExpense[];
   /** Comparing: how many months the averages cover (0: no history) and the day they stop at (null: whole months). */
   compared_months: number;

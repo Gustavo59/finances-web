@@ -64,7 +64,10 @@ function findTasks() {
       { name: "format", cmd: [tool("ruff"), "format", "--check", "."] },
       { name: "lint", cmd: [tool("ruff"), "check", "."] },
       { name: "types", cmd: [tool("pyright")] },
-      { name: "tests", cmd: [tool("python"), "-m", "pytest", "-q"] },
+      {
+        name: "tests",
+        cmd: [tool("python"), "-m", "pytest", "-q", "-n", "6", "--dist", "worksteal"],
+      },
     ];
   }
   const { scripts = {} } = JSON.parse(readFileSync("package.json", "utf8"));
@@ -110,13 +113,17 @@ function stopContainers() {
 /** The databases the tests ask for, unless the environment already has them (as CI does). */
 async function startDatabases() {
   const env = {};
-  const tests = existsSync("go.mod") ? "*_test.go" : "tests/*.py";
+  const tests = existsSync("go.mod")
+    ? "*_test.go"
+    : existsSync("pyproject.toml")
+      ? "tests/*.py"
+      : "*.test.ts";
   if (!process.env.TEST_DATABASE_URL && mentions("TEST_DATABASE_URL", tests)) {
     const { id, address } = startContainer(
       "postgres:16-alpine",
       5432,
       ["-e", "POSTGRES_PASSWORD=test", "--tmpfs", "/var/lib/postgresql/data"],
-      ["-c", "fsync=off", "-c", "max_connections=300"],
+      ["-c", "fsync=off", "-c", "max_connections=300", "-c", "jit=off"],
     );
     for (let tries = 0; ; tries++) {
       try {

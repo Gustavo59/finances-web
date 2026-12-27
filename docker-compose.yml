@@ -9,3 +9,10 @@ services:
     # Only this computer, not the whole home network.
     ports:
       - "127.0.0.1:3003:3003"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3003/healthz"]
+      # Often only while it starts.
+      interval: 1m
+      timeout: 5s
+      start_period: 1m
+      start_interval: 2s

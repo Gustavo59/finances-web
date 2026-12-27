@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docker ps` shows whether the site answers.
 - `node scripts/check.mjs`: format, lint, types and tests in one command, run before every push.
 
 ## [0.31.0] - 2026-12-27

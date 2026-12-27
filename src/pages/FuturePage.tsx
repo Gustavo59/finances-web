@@ -626,6 +626,7 @@ function Simulator({
       <Space orientation="vertical" size={10} style={{ width: "100%" }}>
         <Space wrap>
           <Select
+            aria-label="Verba"
             value={account}
             onChange={setAccountId}
             options={accounts.map((a) => ({ value: a.id, label: a.name }))}

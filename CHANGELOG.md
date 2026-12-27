@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The filters that are on show above Transações, Parcelamentos and Recorrentes, each with its own "x", and "Limpar" for all of them.
 
+### Fixed
+
+- The smallest buttons have a bigger area to touch on a phone, and the search box a name.
+
 ## [0.30.0] - 2026-12-27
 
 ### Changed

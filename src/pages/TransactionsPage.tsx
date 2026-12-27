@@ -17,7 +17,7 @@ import {
   message,
 } from "antd";
 import { Select } from "../components/Select";
-import { CloseOutlined, DownloadOutlined } from "@ant-design/icons";
+import { CloseOutlined, DownloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useUrlList, useUrlNumber, useUrlState } from "../hooks/useUrlState";
 import { downloadCsv } from "../utils/csv";
 import { capitalize, matchesSearch } from "../utils/text";
@@ -460,10 +460,12 @@ export function TransactionsPage({ period }: { period: Period }) {
       />
 
       <Space wrap className="filter-bar">
-        <Input.Search
+        <Input
+          prefix={<SearchOutlined />}
           id={SEARCH_ID}
           autoFocus={link?.search}
           placeholder="Buscar"
+          aria-label="Buscar transação"
           allowClear
           value={search}
           onChange={(e) => setSearch(e.target.value)}

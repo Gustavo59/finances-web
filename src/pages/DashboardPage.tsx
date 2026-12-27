@@ -146,6 +146,7 @@ export function DashboardPage({ period }: { period: Period }) {
 
   return (
     <div className="dashboard">
+      <h1 className="visually-hidden">Visão geral</h1>
       {/* Top of the grid: what can be spent and the summary share one row track. */}
       <div className="dashboard__top">
         {!futureTarget && budgetsQuery.data && <SpendCard budgets={budgetsQuery.data.budgets} />}

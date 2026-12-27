@@ -4,7 +4,7 @@ import { ActiveFilters } from "../components/ActiveFilters";
 import { PageHeader } from "../components/PageHeader";
 import { Button, Empty, Input, Popconfirm, Progress, Segmented, Space, Spin, Tag } from "antd";
 import { Select } from "../components/Select";
-import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
+import { CheckOutlined, CreditCardOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { categoriesApi } from "../api/categories";
 import { installmentsApi } from "../api/installments";
@@ -84,7 +84,8 @@ export function InstallmentsPage() {
 
       {all.length > 0 && (
         <Space wrap className="filter-bar">
-          <Input.Search
+          <Input
+            prefix={<SearchOutlined />}
             placeholder="Buscar"
             aria-label="Buscar compra"
             allowClear

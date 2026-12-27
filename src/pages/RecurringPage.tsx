@@ -20,7 +20,7 @@ import {
   Typography,
 } from "antd";
 import { Select } from "../components/Select";
-import { PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import { categoriesApi } from "../api/categories";
 import { recurrencesApi } from "../api/recurrences";
@@ -285,7 +285,8 @@ export function RecurringPage() {
 
       {recurrences.length > 0 && (
         <Space wrap className="filter-bar">
-          <Input.Search
+          <Input
+            prefix={<SearchOutlined />}
             placeholder="Buscar"
             aria-label="Buscar conta recorrente"
             allowClear

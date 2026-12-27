@@ -1,0 +1,2 @@
+# Format, lint, types and tests; skipped when this same code already passed.
+node scripts/check.mjs

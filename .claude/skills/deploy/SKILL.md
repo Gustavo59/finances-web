@@ -7,6 +7,8 @@ description: Rebuild and redeploy the finances-web Docker container after a code
 
 This is a local-only Docker Compose stack — no remote push involved, so this is a low-risk, reversible action appropriate to do proactively right after finishing a change, without waiting to be asked.
 
+First `node scripts/check.mjs`: format, lint, types and tests (it skips code that already passed). Never deploy what fails it.
+
 ```bash
 docker compose up -d --build web
 ```

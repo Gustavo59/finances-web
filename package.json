@@ -10,7 +10,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview",
-    "prepare": "husky"
+    "prepare": "husky",
+    "typecheck": "tsc -b",
+    "check": "node scripts/check.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

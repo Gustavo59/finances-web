@@ -22,7 +22,8 @@ const services = Object.keys(config.services).filter((name) => config.services[n
 const imageOf = (service) => config.services[service].image ?? `${config.name}-${service}`;
 
 const parts = (version) => version.split(".").map(Number);
-const newestFirst = (a, b) => parts(b)[0] - parts(a)[0] || parts(b)[1] - parts(a)[1] || parts(b)[2] - parts(a)[2];
+const newestFirst = (a, b) =>
+  parts(b)[0] - parts(a)[0] || parts(b)[1] - parts(a)[1] || parts(b)[2] - parts(a)[2];
 const versionsOf = (image) =>
   docker("images", image, "--format", "{{.Tag}}")
     .split("\n")
@@ -39,16 +40,26 @@ if (command === "keep") {
     for (const old of versionsOf(image).slice(KEEP)) docker("rmi", `${image}:v${old}`);
     console.log(`${image}: ${versionsOf(image).join(", ")}`);
   }
-  console.log(docker("builder", "prune", "--all", "--force", "--filter", `until=${CACHE_AGE}`).split("\n").at(-1));
+  console.log(
+    docker("builder", "prune", "--all", "--force", "--filter", `until=${CACHE_AGE}`)
+      .split("\n")
+      .at(-1),
+  );
 } else if (command === "rollback") {
   const missing = services.filter((s) => !versionsOf(imageOf(s)).includes(wanted));
   if (missing.length > 0) {
-    console.error(`No image of ${wanted}. There are: ${versionsOf(imageOf(services[0])).join(", ") || "none"}`);
+    console.error(
+      `No image of ${wanted}. There are: ${versionsOf(imageOf(services[0])).join(", ") || "none"}`,
+    );
     process.exit(1);
   }
-  for (const image of services.map(imageOf)) docker("tag", `${image}:v${wanted}`, `${image}:latest`);
-  execFileSync("docker", ["compose", "up", "-d", "--no-build", "--no-deps", ...services], { stdio: "inherit" });
+  for (const image of services.map(imageOf))
+    docker("tag", `${image}:v${wanted}`, `${image}:latest`);
+  execFileSync("docker", ["compose", "up", "-d", "--no-build", "--no-deps", ...services], {
+    stdio: "inherit",
+  });
   console.log(`Running ${wanted}. The next deploy brings back the current code.`);
 } else {
-  for (const image of services.map(imageOf)) console.log(`${image}: ${versionsOf(image).join(", ") || "none"}`);
+  for (const image of services.map(imageOf))
+    console.log(`${image}: ${versionsOf(image).join(", ") || "none"}`);
 }

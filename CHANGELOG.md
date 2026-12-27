@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Transações: a filter by limit, trip or goal.
+- Parcelamentos: search, and filters by status (em andamento, quitados) and category beside the verba's.
+- Contas recorrentes: search, and filters by verba and by bills or income; the monthly total follows them.
+
+### Security
+
+- "Exportar CSV": a note that starts like a formula, such as a shop's name from an imported invoice, is shown by Excel instead of run.
+- The page only runs its own scripts and only talks to the API, and no other site can show it inside a frame.
+- Updated axios' follow-redirects, react-router and two others with known flaws.
+
 ## [0.28.1] - 2026-12-26
 
 ### Fixed

@@ -29,6 +29,7 @@ import type { Recurrence, TransactionDirection } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
 import { Money, formatMoney } from "../components/Money";
 import { formatMonth } from "../utils/budgets";
+import { matchesSearch } from "../utils/text";
 
 interface RecurrenceFormValues {
   direction: TransactionDirection;
@@ -56,6 +57,11 @@ export function RecurringPage() {
   const { accounts } = useAccounts();
   const [editing, setEditing] = useState<Recurrence | "new" | null>(null);
   const [form] = Form.useForm<RecurrenceFormValues>();
+
+  const [search, setSearch] = useState("");
+  const [accountFilter, setAccountFilter] = useState<string>("all");
+  const [directionFilter, setDirectionFilter] = useState<"all" | TransactionDirection>("all");
+  const filtering = search.trim() !== "" || accountFilter !== "all" || directionFilter !== "all";
 
   const { data: recurrences = [], isLoading } = useQuery({
     queryKey: ["recurrences"],
@@ -155,9 +161,23 @@ export function RecurringPage() {
   // Now: started by this month and still launching. Ahead: start in a later month
   // (only the projection counts them). Ended: nothing left to launch.
   const thisMonth = dayjs().startOf("month").format("YYYY-MM-DD");
-  const ended = recurrences.filter((r) => r.next_date === null);
-  const current = recurrences.filter((r) => r.next_date !== null && r.start_month <= thisMonth);
-  const ahead = recurrences.filter((r) => r.next_date !== null && r.start_month > thisMonth);
+  const shown = recurrences.filter(
+    (r) =>
+      (accountFilter === "all" || r.account_id === accountFilter) &&
+      (directionFilter === "all" || r.direction === directionFilter) &&
+      (search.trim() === "" ||
+        matchesSearch(
+          [
+            r.description,
+            categoryById.get(r.category_id ?? "")?.name,
+            subcategoryById.get(r.subcategory_id ?? "")?.name,
+          ].join(" "),
+          search.trim(),
+        )),
+  );
+  const ended = shown.filter((r) => r.next_date === null);
+  const current = shown.filter((r) => r.next_date !== null && r.start_month <= thisMonth);
+  const ahead = shown.filter((r) => r.next_date !== null && r.start_month > thisMonth);
   const aheadByMonth = [...new Set(ahead.map((r) => r.start_month))]
     .sort()
     .map((month) => ({ month, items: ahead.filter((r) => r.start_month === month) }));
@@ -226,7 +246,8 @@ export function RecurringPage() {
             {current.length > 0 && (
               <>
                 {" "}
-                Pagando hoje: <b>{formatMoney(monthlyBills)}</b> por mês em contas
+                {filtering ? "Nas contas abaixo" : "Pagando hoje"}:{" "}
+                <b>{formatMoney(monthlyBills)}</b> por mês em contas
                 {monthlyIncome > 0 && (
                   <>
                     {" "}
@@ -252,10 +273,44 @@ export function RecurringPage() {
         }
       />
 
+      {recurrences.length > 0 && (
+        <Space wrap className="filter-bar">
+          <Input.Search
+            placeholder="Buscar"
+            aria-label="Buscar conta recorrente"
+            allowClear
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ width: 200 }}
+          />
+          <Segmented<"all" | TransactionDirection>
+            value={directionFilter}
+            onChange={setDirectionFilter}
+            options={[
+              { label: "Todas", value: "all" },
+              { label: "Contas", value: "expense" },
+              { label: "Receitas", value: "income" },
+            ]}
+          />
+          <Select
+            value={accountFilter}
+            aria-label="Verba"
+            onChange={setAccountFilter}
+            style={{ minWidth: 180 }}
+            options={[
+              { value: "all", label: "Todas as verbas" },
+              ...accounts.map((a) => ({ value: a.id, label: a.name })),
+            ]}
+          />
+        </Space>
+      )}
+
       {isLoading ? (
         <Spin />
       ) : recurrences.length === 0 ? (
         <Empty description="Nenhuma conta recorrente ainda" />
+      ) : shown.length === 0 ? (
+        <Empty description="Nenhuma conta recorrente com esses filtros" />
       ) : (
         <Space orientation="vertical" size={20} style={{ width: "100%" }}>
           <RecurringSection

@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PageHeader } from "../components/PageHeader";
-import { Button, Empty, Popconfirm, Progress, Space, Spin, Tag } from "antd";
+import { Button, Empty, Input, Popconfirm, Progress, Segmented, Space, Spin, Tag } from "antd";
 import { Select } from "../components/Select";
 import { CheckOutlined, CreditCardOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
+import { categoriesApi } from "../api/categories";
 import { installmentsApi } from "../api/installments";
 import type { InstallmentPurchase } from "../api/types";
 import { AddTransactionModal } from "../components/AddTransactionModal";
 import { useAccounts } from "../context/AccountContext";
 import { formatMoney } from "../components/Money";
+import { matchesSearch } from "../utils/text";
+
+type Status = "open" | "done" | "all";
 
 /** Lists every account's installment purchases together (each tagged with
- * its account, filterable by one) with a
+ * its account, filterable by status, account, category and text) with a
  * paid/pending progress bar, "Quitar" (pay off what is left today, undoable)
  * and delete. Creation happens exclusively via
  * the "Parcelado?" toggle on the "+ Transação" flow (see
@@ -21,6 +25,9 @@ import { formatMoney } from "../components/Money";
 export function InstallmentsPage() {
   const { accounts } = useAccounts();
   const [accountFilter, setAccountFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [status, setStatus] = useState<Status>("all");
+  const [search, setSearch] = useState("");
   // Kept while the modal closes, so it doesn't flash back to "Nova transação".
   const [editing, setEditing] = useState<InstallmentPurchase | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -30,9 +37,24 @@ export function InstallmentsPage() {
     queryFn: () => installmentsApi.list(),
   });
   const accountById = new Map(accounts.map((a) => [a.id, a]));
-  const purchases = (purchasesQuery.data ?? []).filter(
-    (p) => accountFilter === "all" || p.account_id === accountFilter,
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: categoriesApi.list,
+  });
+  const today = dayjs();
+  const all = purchasesQuery.data ?? [];
+  const isOpen = (p: InstallmentPurchase) =>
+    p.transactions.some((t) => dayjs(t.date).isAfter(today, "day"));
+  // The status counts what the other filters leave.
+  const matching = all.filter(
+    (p) =>
+      (accountFilter === "all" || p.account_id === accountFilter) &&
+      (categoryFilter === "all" || p.category_id === categoryFilter) &&
+      (search.trim() === "" || matchesSearch(p.description, search.trim())),
   );
+  const openCount = matching.filter(isOpen).length;
+  const purchases = matching.filter((p) => status === "all" || isOpen(p) === (status === "open"));
+  const used = new Set(all.map((p) => p.category_id));
 
   const removeMutation = useMutation({ mutationFn: installmentsApi.remove });
   const settleMutation = useMutation({ mutationFn: installmentsApi.settle });
@@ -40,7 +62,6 @@ export function InstallmentsPage() {
     mutationFn: installmentsApi.unsettle,
   });
 
-  const today = dayjs();
   const stillDue = purchases
     .flatMap((p) => p.transactions)
     .filter((t) => dayjs(t.date).isAfter(today, "day"))
@@ -51,7 +72,27 @@ export function InstallmentsPage() {
       <PageHeader
         title="Parcelamentos"
         subtitle="Compras parceladas: quanto já foi pago, quanto falta e, se quiser, quitar tudo de uma vez."
-        actions={
+      />
+
+      {all.length > 0 && (
+        <Space wrap className="filter-bar">
+          <Input.Search
+            placeholder="Buscar"
+            aria-label="Buscar compra"
+            allowClear
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ width: 200 }}
+          />
+          <Segmented<Status>
+            value={status}
+            onChange={setStatus}
+            options={[
+              { label: `Todos (${matching.length})`, value: "all" },
+              { label: `Em andamento (${openCount})`, value: "open" },
+              { label: `Quitados (${matching.length - openCount})`, value: "done" },
+            ]}
+          />
           <Select
             value={accountFilter}
             aria-label="Verba"
@@ -62,17 +103,31 @@ export function InstallmentsPage() {
               ...accounts.map((a) => ({ value: a.id, label: a.name })),
             ]}
           />
-        }
-      />
+          <Select
+            value={categoryFilter}
+            aria-label="Categoria"
+            showSearch
+            optionFilterProp="label"
+            onChange={setCategoryFilter}
+            style={{ minWidth: 180 }}
+            options={[
+              { value: "all", label: "Todas as categorias" },
+              ...categories
+                .filter((c) => used.has(c.id))
+                .map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
+        </Space>
+      )}
 
       {purchasesQuery.isLoading ? (
         <Spin />
       ) : purchases.length === 0 ? (
         <Empty
           description={
-            accountFilter === "all"
+            all.length === 0
               ? "Nenhuma compra parcelada ainda — use o botão “+ Transação” e marque “Parcelado?”"
-              : "Nenhuma compra parcelada nessa verba"
+              : "Nenhuma compra parcelada com esses filtros"
           }
         />
       ) : (

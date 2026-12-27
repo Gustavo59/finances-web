@@ -61,6 +61,14 @@ function matchesCategoryFilter(
   return false;
 }
 
+/** `limit:<id>`, `trip:<id>` or `goal:<id>`: what a transaction is marked with. */
+function matchesTag(transaction: Transaction, token: string): boolean {
+  const [kind, id] = token.split(":");
+  if (kind === "limit") return transaction.limit_id === id;
+  if (kind === "trip") return transaction.trip_id === id;
+  return transaction.goal_id === id;
+}
+
 const isUncategorized = (t: Transaction) => !t.category_id && !t.transfer_id;
 
 /** A search that finds up to this many offers to look in every period. */
@@ -98,6 +106,7 @@ export function TransactionsPage({ period }: { period: Period }) {
   const [categoryFilters, setCategoryFilters] = useState<string[]>(
     link?.category ? [link.category] : [],
   );
+  const [tagFilters, setTagFilters] = useState<string[]>([]);
   const [direction, setDirection] = useState<"all" | TransactionDirection>("all");
   const [minAmount, setMinAmount] = useState<number | null>(null);
   const [maxAmount, setMaxAmount] = useState<number | null>(null);
@@ -206,6 +215,20 @@ export function TransactionsPage({ period }: { period: Period }) {
     ],
     [categoriesQuery.data, subcategoriesQuery.data],
   );
+  const tagFilterOptions = useMemo(
+    () =>
+      [
+        { label: "Limites", kind: "limit", items: limits },
+        { label: "Viagens", kind: "trip", items: trips },
+        { label: "Metas", kind: "goal", items: goals },
+      ]
+        .filter((group) => group.items.length > 0)
+        .map((group) => ({
+          label: group.label,
+          options: group.items.map((x) => ({ value: `${group.kind}:${x.id}`, label: x.name })),
+        })),
+    [limits, trips, goals],
+  );
   /** Money that left a verba for a wallet: spending, as far as the verbas go. */
   const sentToWallet = useCallback(
     (t: Transaction) => {
@@ -242,6 +265,8 @@ export function TransactionsPage({ period }: { period: Period }) {
         categoryFilters.some((token) => matchesCategoryFilter(t, token, sentToWallet)),
       );
     }
+    if (tagFilters.length > 0)
+      items = items.filter((t) => tagFilters.some((token) => matchesTag(t, token)));
     // A refund goes with the spending it takes from.
     if (direction !== "all")
       items = items.filter((t) => (t.refund ? "expense" : t.direction) === direction);
@@ -273,6 +298,7 @@ export function TransactionsPage({ period }: { period: Period }) {
     subcategoryById,
     accountIds,
     categoryFilters,
+    tagFilters,
     sentToWallet,
     direction,
     minAmount,
@@ -318,6 +344,7 @@ export function TransactionsPage({ period }: { period: Period }) {
     search !== "" ||
     accountIds.length > 0 ||
     categoryFilters.length > 0 ||
+    tagFilters.length > 0 ||
     direction !== "all" ||
     minAmount != null ||
     maxAmount != null;
@@ -326,6 +353,7 @@ export function TransactionsPage({ period }: { period: Period }) {
     setSearch("");
     setAccountIds([]);
     setCategoryFilters([]);
+    setTagFilters([]);
     setDirection("all");
     setMinAmount(null);
     setMaxAmount(null);
@@ -429,14 +457,14 @@ export function TransactionsPage({ period }: { period: Period }) {
           allowClear
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ width: 200 }}
+          style={{ width: 180 }}
         />
         <Select
           mode="multiple"
           allowClear
           placeholder="Verbas e carteiras"
           aria-label="Verbas e carteiras"
-          style={{ minWidth: 180 }}
+          style={{ minWidth: 160 }}
           maxTagCount="responsive"
           optionFilterProp="label"
           value={accountIds}
@@ -448,13 +476,27 @@ export function TransactionsPage({ period }: { period: Period }) {
           allowClear
           placeholder="Categorias"
           aria-label="Categorias"
-          style={{ minWidth: 180 }}
+          style={{ minWidth: 160 }}
           maxTagCount="responsive"
           optionFilterProp="label"
           value={categoryFilters}
           onChange={setCategoryFilters}
           options={categoryFilterOptions}
         />
+        {tagFilterOptions.length > 0 && (
+          <Select
+            mode="multiple"
+            allowClear
+            placeholder="Limite, viagem ou meta"
+            aria-label="Limite, viagem ou meta"
+            style={{ minWidth: 190 }}
+            maxTagCount="responsive"
+            optionFilterProp="label"
+            value={tagFilters}
+            onChange={setTagFilters}
+            options={tagFilterOptions}
+          />
+        )}
         <Segmented<"all" | TransactionDirection>
           value={direction}
           onChange={setDirection}
@@ -484,7 +526,7 @@ export function TransactionsPage({ period }: { period: Period }) {
           aria-label="Ordenar por"
           value={sortBy}
           onChange={setSortBy}
-          style={{ width: 200 }}
+          style={{ width: 190 }}
           options={SORT_OPTIONS}
         />
         {hasActiveFilters && <Button onClick={resetFilters}>Limpar filtros</Button>}

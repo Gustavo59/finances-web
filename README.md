@@ -20,7 +20,13 @@ App comes up on `http://localhost:3003`. Needs `../finances-api` running (`docke
 docker compose up -d --build
 ```
 
-Serves the production build via nginx on `http://localhost:3003`. `VITE_API_URL` is baked in at build time (see `docker-compose.yml`'s `build.args`).
+Serves the production build via nginx on `http://localhost:3003`. `VITE_API_URL` is baked in at build time (see `docker-compose.yml`'s `build.args`); changing it also means changing `connect-src` in `security-headers.conf`, or the browser blocks the calls.
+
+## What is where
+
+- `src/pages/` one file per screen, `src/components/` what they share, `src/api/` one file per API resource (types in `types.ts`).
+- Every number that needs a rule (balances, projections, limits, goals, trips) comes computed from the API: the pages only show it.
+- `CLAUDE.md` has the conventions: how data refreshes after a write, forms, select fields and links between screens.
 
 ## Lint, format, build
 

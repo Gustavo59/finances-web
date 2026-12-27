@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ActiveFilters } from "../components/ActiveFilters";
 import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -313,6 +314,23 @@ export function RecurringPage() {
           />
         </Space>
       )}
+
+      <ActiveFilters
+        onClear={clearFilters}
+        filters={[
+          search !== "" && { key: "busca", label: `“${search}”`, onRemove: () => setSearch("") },
+          directionFilter !== "all" && {
+            key: "tipo",
+            label: directionFilter === "income" ? "Receitas" : "Contas",
+            onRemove: () => setDirectionFilter("all"),
+          },
+          accountFilter !== "all" && {
+            key: "verba",
+            label: accountById.get(accountFilter)?.name ?? "Verba",
+            onRemove: () => setAccountFilter("all"),
+          },
+        ]}
+      />
 
       {isLoading ? (
         <Spin />

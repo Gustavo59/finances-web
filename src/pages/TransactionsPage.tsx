@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { ActiveFilters } from "../components/ActiveFilters";
 import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -35,7 +36,7 @@ import { useAccounts } from "../context/AccountContext";
 import { BulkEditModal } from "../components/BulkEditModal";
 import { TransactionRow } from "../components/TransactionRow";
 import { TransactionEditor } from "../components/TransactionEditor";
-import { Money } from "../components/Money";
+import { formatMoney, Money } from "../components/Money";
 import { type Period, formatPeriodLabel, getPeriodRange } from "../components/PeriodSelector";
 import type { Transaction, TransactionDirection } from "../api/types";
 
@@ -69,6 +70,13 @@ function matchesTag(transaction: Transaction, token: string): boolean {
   if (kind === "trip") return transaction.trip_id === id;
   return transaction.goal_id === id;
 }
+
+/** How a value reads in the lists it was chosen from. */
+const optionLabel = (
+  groups: { options: { value: string; label: string }[] }[],
+  value: string,
+): string | undefined =>
+  groups.flatMap((group) => group.options).find((option) => option.value === value)?.label;
 
 const isUncategorized = (t: Transaction) => !t.category_id && !t.transfer_id;
 
@@ -531,8 +539,44 @@ export function TransactionsPage({ period }: { period: Period }) {
           style={{ width: 190 }}
           options={SORT_OPTIONS}
         />
-        {hasActiveFilters && <Button onClick={resetFilters}>Limpar filtros</Button>}
       </Space>
+
+      <ActiveFilters
+        onClear={resetFilters}
+        filters={[
+          search !== "" && { key: "busca", label: `“${search}”`, onRemove: () => setSearch("") },
+          ...accountIds.map((id) => ({
+            key: id,
+            label: accountById.get(id)?.name ?? "Verba",
+            onRemove: () => setAccountIds(accountIds.filter((x) => x !== id)),
+          })),
+          ...categoryFilters.map((token) => ({
+            key: token,
+            label: optionLabel(categoryFilterOptions, token) ?? "Categoria",
+            onRemove: () => setCategoryFilters(categoryFilters.filter((x) => x !== token)),
+          })),
+          ...tagFilters.map((token) => ({
+            key: token,
+            label: optionLabel(tagFilterOptions, token) ?? "Limite, viagem ou meta",
+            onRemove: () => setTagFilters(tagFilters.filter((x) => x !== token)),
+          })),
+          direction !== "all" && {
+            key: "tipo",
+            label: direction === "income" ? "Receitas" : "Gastos",
+            onRemove: () => setDirection("all"),
+          },
+          minAmount != null && {
+            key: "min",
+            label: `A partir de ${formatMoney(minAmount)}`,
+            onRemove: () => setMinAmount(null),
+          },
+          maxAmount != null && {
+            key: "max",
+            label: `Até ${formatMoney(maxAmount)}`,
+            onRemove: () => setMaxAmount(null),
+          },
+        ]}
+      />
 
       <Row justify="space-between" align="middle" style={{ marginBottom: 12 }}>
         <Space>

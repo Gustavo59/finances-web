@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { ActiveFilters } from "../components/ActiveFilters";
 import { PageHeader } from "../components/PageHeader";
 import { Button, Empty, Input, Popconfirm, Progress, Segmented, Space, Spin, Tag } from "antd";
 import { Select } from "../components/Select";
@@ -126,6 +127,28 @@ export function InstallmentsPage() {
           />
         </Space>
       )}
+
+      <ActiveFilters
+        onClear={clearFilters}
+        filters={[
+          search !== "" && { key: "busca", label: `“${search}”`, onRemove: () => setSearch("") },
+          status !== "all" && {
+            key: "status",
+            label: status === "open" ? "Em andamento" : "Quitados",
+            onRemove: () => setStatus("all"),
+          },
+          accountFilter !== "all" && {
+            key: "verba",
+            label: accountById.get(accountFilter)?.name ?? "Verba",
+            onRemove: () => setAccountFilter("all"),
+          },
+          categoryFilter !== "all" && {
+            key: "categoria",
+            label: categories.find((c) => c.id === categoryFilter)?.name ?? "Categoria",
+            onRemove: () => setCategoryFilter("all"),
+          },
+        ]}
+      />
 
       {purchasesQuery.isLoading ? (
         <Spin />

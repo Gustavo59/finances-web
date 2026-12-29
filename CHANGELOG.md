@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Configurações: from how much of a spending limit the warning shows (it was always 80%), and which verbas "Futuro" shows.
+
+### Changed
+
+- The verbas picked in "Futuro" are kept on the server, so the app shows the same ones. What this browser had picked goes there once.
+
+### Fixed
+
+- "Contas" no longer comes back to "Futuro" when it is renamed: it was left out by its name.
+
 ## [0.33.0] - 2026-12-27
 
 ### Changed

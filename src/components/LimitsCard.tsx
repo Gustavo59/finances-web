@@ -15,6 +15,7 @@ import {
 import { Select } from "./Select";
 import { PlusOutlined } from "@ant-design/icons";
 import { limitsApi } from "../api/limits";
+import { DEFAULT_LIMIT_WARNING, settingsApi } from "../api/settings";
 import type { SpendingLimit } from "../api/types";
 import { useAccounts } from "../context/AccountContext";
 import { limitColor } from "../utils/colors";
@@ -28,6 +29,9 @@ export function LimitsCard() {
   const limits = useQuery({ queryKey: ["limits"], queryFn: limitsApi.list }).data ?? [];
   const usage =
     useQuery({ queryKey: ["dashboard", "limits"], queryFn: () => limitsApi.usage() }).data ?? [];
+  const warning =
+    useQuery({ queryKey: ["settings"], queryFn: settingsApi.get }).data?.limit_warning_percent ??
+    DEFAULT_LIMIT_WARNING;
   const [editing, setEditing] = useState<SpendingLimit | "new" | null>(null);
   const [form] = Form.useForm();
   const save = useMutation({
@@ -158,7 +162,7 @@ export function LimitsCard() {
             name="monthly_amount"
             label="Teto por mês"
             rules={[{ required: true }]}
-            tooltip="Avisa em 80% e quando passa. No Futuro, a verba já conta com esse gasto todo mês."
+            tooltip={`Avisa em ${warning}% e quando passa. No Futuro, a verba já conta com esse gasto todo mês.`}
           >
             <InputNumber<number>
               min={1}

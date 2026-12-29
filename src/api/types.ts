@@ -7,6 +7,8 @@ export interface Account {
   icon: string | null;
   /** Gets the salary minus every other account's budget (one account at most). */
   receives_remainder: boolean;
+  /** Shown in "Futuro". */
+  in_future: boolean;
   /** Estimated yield in percent a month, projection only (e.g. "0.800"). */
   monthly_yield: string | null;
   /** "budget": a verba in reais. "wallet": money kept apart (Revolut, Nomad), any currency, outside the verbas. */
@@ -15,7 +17,8 @@ export interface Account {
 
 export type AccountKind = "budget" | "wallet";
 
-export type AccountInput = Omit<Account, "id">;
+/** `in_future` is only sent to change it: a new one is shown. */
+export type AccountInput = Omit<Account, "id" | "in_future"> & { in_future?: boolean };
 
 export interface Category {
   id: string;

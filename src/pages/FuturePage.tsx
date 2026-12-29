@@ -1,4 +1,4 @@
-import { Suspense, useId, useMemo, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Alert,
@@ -25,6 +25,7 @@ import { Line } from "../components/charts";
 import dayjs, { type Dayjs } from "dayjs";
 import { planningApi } from "../api/planning";
 import type { FutureMonth, PlannedItem, TransactionDirection } from "../api/types";
+import { useFutureAccounts } from "../hooks/useFutureAccounts";
 import { useSubmitOnce } from "../hooks/useSubmitOnce";
 import { useAccounts } from "../context/AccountContext";
 import { PageHeader } from "../components/PageHeader";
@@ -38,9 +39,8 @@ const HORIZONS = [
   { label: "5 anos", value: 60 },
   { label: "10 anos", value: 120 },
 ];
-const HIDDEN_KEY = "future-hidden-accounts-v2";
-/** Budgets always spent by the end of the month (bills): left out of the future view until the user picks them. Pessoal holds the savings since Metas merged into it. */
-const SPENDING_BY_DEFAULT = ["contas"];
+/** What this browser had picked before the choice was kept on the server: goes there once. */
+const OLD_HIDDEN_KEY = "future-hidden-accounts-v2";
 
 const SHADES = ["#0f172a", "#475569", "#94a3b8", "#cbd5e1", "#64748b", "#1e293b"];
 
@@ -82,21 +82,22 @@ export function FuturePage() {
   );
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const remainderId = accounts.find((a) => a.receives_remainder)?.id;
-  // Which budgets the view shows: the user's pick (kept in the browser), or by
-  // default everything except the spending ones, which always end the month at zero.
-  const [hidden, setHiddenState] = useState<string[] | null>(() => {
-    const saved = localStorage.getItem(HIDDEN_KEY);
-    return saved ? (JSON.parse(saved) as string[]) : null;
-  });
-  const hiddenIds =
-    hidden ??
-    accounts
-      .filter((a) => SPENDING_BY_DEFAULT.includes(a.name.trim().toLowerCase()))
-      .map((a) => a.id);
+  // Which budgets the view shows: the user's pick, also in Configurações.
+  const { mutate: show } = useFutureAccounts();
+  const hiddenIds = accounts.filter((a) => !a.in_future).map((a) => a.id);
   const setHidden = (ids: string[]) => {
-    setHiddenState(ids);
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify(ids));
+    const changes = accounts
+      .filter((a) => a.in_future === ids.includes(a.id))
+      .map((a) => ({ id: a.id, in_future: !a.in_future }));
+    if (changes.length > 0) show(changes);
   };
+  useEffect(() => {
+    const saved = localStorage.getItem(OLD_HIDDEN_KEY);
+    if (!saved || accounts.length === 0) return;
+    localStorage.removeItem(OLD_HIDDEN_KEY);
+    setHidden(JSON.parse(saved) as string[]);
+    // Once, as soon as the verbas are there.
+  }, [accounts.length]);
   const shown = accounts.filter((a) => !hiddenIds.includes(a.id));
   const shownIds = new Set(shown.map((a) => a.id));
   const visibleMonths = months.map((m) => {

@@ -10,6 +10,7 @@ import {
   CompassOutlined,
   RetweetOutlined,
   SwapOutlined,
+  SettingOutlined,
   TagsOutlined,
   UnorderedListOutlined,
   UploadOutlined,
@@ -47,6 +48,9 @@ const RecurringPage = lazy(() =>
 const GoalsPage = lazy(() => import("./pages/GoalsPage").then((m) => ({ default: m.GoalsPage })));
 const FuturePage = lazy(() =>
   import("./pages/FuturePage").then((m) => ({ default: m.FuturePage })),
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
 const TripsPage = lazy(() => import("./pages/TripsPage").then((m) => ({ default: m.TripsPage })));
 // Loaded right after the shell, so opening them still finds their lists ready.
@@ -88,6 +92,7 @@ const NAV_ITEMS = [
     label: <Link to="/import-invoice">Importar fatura</Link>,
   },
   { key: "/categories", icon: <TagsOutlined />, label: <Link to="/categories">Categorias</Link> },
+  { key: "/settings", icon: <SettingOutlined />, label: <Link to="/settings">Configurações</Link> },
 ];
 
 function App() {
@@ -186,6 +191,7 @@ function App() {
                   <Route path="/recurring" element={<RecurringPage />} />
                   <Route path="/goals" element={<GoalsPage />} />
                   <Route path="/future" element={<FuturePage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/trips" element={<TripsPage />} />
                 </Routes>
               )}
